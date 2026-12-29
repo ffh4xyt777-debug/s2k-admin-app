@@ -55,8 +55,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                     decoration: InputDecoration(
                       hintText: "Search S2K ID / Username / Email",
                       hintStyle: const TextStyle(color: Colors.white38),
-                      prefixIcon:
-                          const Icon(Icons.search, color: AdminTheme.orange),
+                      prefixIcon: const Icon(Icons.search, color: AdminTheme.orange),
                       filled: true,
                       fillColor: AdminTheme.card,
                       border: OutlineInputBorder(
@@ -72,10 +71,12 @@ class _UsersListScreenState extends State<UsersListScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AdminTheme.orange,
                     foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: _loadUsers,
-                  child: const Text("Search"),
+                  child: const Text("Search", style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
@@ -95,30 +96,65 @@ class _UsersListScreenState extends State<UsersListScreen> {
                           final u = users[i];
                           final banned = (u['is_banned'] == 1 ||
                               u['is_banned'] == "1");
+                          final s2kId = u['s2k_id'] ?? '#${u['id']}';
                           return Card(
                             color: AdminTheme.card,
                             margin: const EdgeInsets.only(bottom: 10),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(14),
                               side: const BorderSide(color: Colors.white10),
                             ),
                             child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 6),
                               leading: CircleAvatar(
                                 backgroundColor:
                                     AdminTheme.orange.withOpacity(0.2),
                                 child: const Icon(Icons.person,
                                     color: AdminTheme.orange),
                               ),
-                              title: Text(
-                                "${u['username']} (${u['s2k_id']})",
-                                style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold),
+                              title: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      "${u['username']}",
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  // S2K TOUR ID ব্যাজ
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: AdminTheme.orange.withOpacity(0.15),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                          color: AdminTheme.orange.withOpacity(0.5)),
+                                    ),
+                                    child: Text(
+                                      "$s2kId",
+                                      style: const TextStyle(
+                                        color: AdminTheme.orange,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              subtitle: Text(
-                                "${u['email']} • ৳${u['balance']}",
-                                style: const TextStyle(
-                                    color: Colors.white54, fontSize: 12),
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  "${u['email']}",
+                                  style: const TextStyle(
+                                      color: Colors.white54, fontSize: 13),
+                                ),
                               ),
                               trailing: banned
                                   ? const Icon(Icons.block,

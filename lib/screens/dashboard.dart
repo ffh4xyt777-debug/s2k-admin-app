@@ -1,3 +1,4 @@
+import 'home_slider_screen.dart';
 import 'push_notification_screen.dart';
 import 'users_list_screen.dart';
 import 'admin_login.dart';
@@ -274,6 +275,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
           }),
           _drawerItem(Icons.emoji_events, "Winning", () {
             Navigator.pop(context);
+          }),
+          _drawerItem(Icons.view_carousel, "Home Slider", () {
+            Navigator.pop(context);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeSliderScreen()));
           }),
           _drawerItem(Icons.settings, "Settings", () {
             Navigator.pop(context);

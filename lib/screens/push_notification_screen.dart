@@ -12,41 +12,57 @@ class PushNotificationScreen extends StatefulWidget {
 class _PushNotificationScreenState extends State<PushNotificationScreen> {
   final titleCtrl = TextEditingController();
   final msgCtrl = TextEditingController();
-  final userIdCtrl = TextEditingController();
+  final imageCtrl = TextEditingController();
   bool busy = false;
 
   Future<void> _send() async {
     if (msgCtrl.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Message required")),
-      );
+      _snack("Message required", success: false);
       return;
     }
 
     setState(() => busy = true);
     try {
       final res = await AdminApi.post("send_notification.php", {
-        "user_id": int.tryParse(userIdCtrl.text.trim()) ?? 0,
+        "user_id": 0, // 0 = সব ইউজারকে
         "title": titleCtrl.text.trim().isEmpty ? "S2K TOUR" : titleCtrl.text.trim(),
         "message": msgCtrl.text.trim(),
+        "image_url": imageCtrl.text.trim(),
       });
 
       if (res['status'] == 'success') {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Notification sent")),
-        );
+        _snack(res['message'] ?? "Notification sent", success: true);
         msgCtrl.clear();
+        imageCtrl.clear();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message'] ?? "Send failed")),
-        );
+        _snack(res['message'] ?? "Send failed", success: false);
       }
     } catch (_) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Server error")),
-      );
+      _snack("Server connection error", success: false);
     }
     if (mounted) setState(() => busy = false);
+  }
+
+  void _snack(String msg, {required bool success}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: success ? const Color(0xFF143D14) : const Color(0xFF3D1414),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        content: Row(
+          children: [
+            Icon(success ? Icons.check_circle : Icons.error_outline,
+                color: success ? Colors.greenAccent : Colors.redAccent),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(msg, style: const TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -61,59 +77,23 @@ class _PushNotificationScreenState extends State<PushNotificationScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text("User ID (0 হলে সব ইউজারকে যাবে)",
+          const Text("Notification Title",
               style: TextStyle(color: Colors.white54, fontSize: 12)),
           const SizedBox(height: 6),
-          TextField(
-            controller: userIdCtrl,
-            keyboardType: TextInputType.number,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              hintText: "e.g. 15",
-              hintStyle: const TextStyle(color: Colors.white38),
-              filled: true,
-              fillColor: AdminTheme.card,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
+          _field(titleCtrl, "S2K TOUR"),
+
           const SizedBox(height: 16),
-          const Text("Title", style: TextStyle(color: Colors.white54, fontSize: 12)),
+          const Text("Notification Message",
+              style: TextStyle(color: Colors.white54, fontSize: 12)),
           const SizedBox(height: 6),
-          TextField(
-            controller: titleCtrl,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              hintText: "S2K TOUR",
-              hintStyle: const TextStyle(color: Colors.white38),
-              filled: true,
-              fillColor: AdminTheme.card,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
+          _field(msgCtrl, "Write notification message...", maxLines: 4),
+
           const SizedBox(height: 16),
-          const Text("Message", style: TextStyle(color: Colors.white54, fontSize: 12)),
+          const Text("Image URL (optional)",
+              style: TextStyle(color: Colors.white54, fontSize: 12)),
           const SizedBox(height: 6),
-          TextField(
-            controller: msgCtrl,
-            maxLines: 4,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              hintText: "Write notification message...",
-              hintStyle: const TextStyle(color: Colors.white38),
-              filled: true,
-              fillColor: AdminTheme.card,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
+          _field(imageCtrl, "https://example.com/image.jpg"),
+
           const SizedBox(height: 24),
           SizedBox(
             height: 52,
@@ -124,13 +104,40 @@ class _PushNotificationScreenState extends State<PushNotificationScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: busy ? null : _send,
-              icon: const Icon(Icons.send),
-              label: busy
-                  ? const CircularProgressIndicator(color: Colors.black)
-                  : const Text("Send Notification", style: TextStyle(fontWeight: FontWeight.bold)),
+              icon: busy
+                  ? const SizedBox(
+                      width: 18, height: 18,
+                      child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                  : const Icon(Icons.send),
+              label: Text(busy ? "Sending..." : "Send Notification",
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
             ),
           ),
+
+          const SizedBox(height: 16),
+          const Text(
+            "Note: Notification will be sent to ALL users (with FCM token).",
+            style: TextStyle(color: Colors.white38, fontSize: 11),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _field(TextEditingController ctrl, String hint, {int maxLines = 1}) {
+    return TextField(
+      controller: ctrl,
+      maxLines: maxLines,
+      style: const TextStyle(color: Colors.white),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: Colors.white38),
+        filled: true,
+        fillColor: AdminTheme.card,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide.none,
+        ),
       ),
     );
   }

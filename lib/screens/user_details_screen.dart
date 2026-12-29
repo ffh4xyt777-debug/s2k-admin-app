@@ -12,9 +12,9 @@ class UserDetailsScreen extends StatefulWidget {
 
 class _UserDetailsScreenState extends State<UserDetailsScreen> {
   Map<String, dynamic>? user;
-  List<dynamic> transactions = [];
-  List<dynamic> matches = [];
+  List<dynamic> deposits = [];
   List<dynamic> withdraws = [];
+  List<dynamic> matches = [];
   int totalKills = 0;
   bool loading = true;
 
@@ -25,14 +25,15 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   }
 
   Future<void> _load() async {
+    setState(() => loading = true);
     try {
       final res =
           await AdminApi.get("user_details.php?user_id=${widget.userId}");
       if (res['status'] == 'success') {
         user = res['user'];
-        transactions = res['transactions'] ?? [];
-        matches = res['matches'] ?? [];
+        deposits = res['deposits'] ?? [];
         withdraws = res['withdraws'] ?? [];
+        matches = res['matches'] ?? [];
         totalKills = res['total_kills'] ?? 0;
       }
     } catch (_) {}
@@ -40,17 +41,14 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   }
 
   Future<void> _editBalance() async {
-    final balCtrl =
-        TextEditingController(text: "${user?['balance'] ?? '0'}");
-    final winCtrl =
-        TextEditingController(text: "${user?['winning_balance'] ?? '0'}");
+    final balCtrl = TextEditingController(text: "${user?['balance'] ?? '0'}");
+    final winCtrl = TextEditingController(text: "${user?['winning_balance'] ?? '0'}");
 
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: AdminTheme.card,
-        title: const Text("Edit Balance",
-            style: TextStyle(color: AdminTheme.orange)),
+        title: const Text("Edit Balance", style: TextStyle(color: AdminTheme.orange)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -59,16 +57,18 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
               keyboardType: TextInputType.number,
               style: const TextStyle(color: Colors.white),
               decoration: const InputDecoration(
-                  labelText: "Deposit Balance",
-                  labelStyle: TextStyle(color: Colors.white54)),
+                labelText: "Deposit Balance",
+                labelStyle: TextStyle(color: Colors.white54),
+              ),
             ),
             TextField(
               controller: winCtrl,
               keyboardType: TextInputType.number,
               style: const TextStyle(color: Colors.white),
               decoration: const InputDecoration(
-                  labelText: "Winning Balance",
-                  labelStyle: TextStyle(color: Colors.white54)),
+                labelText: "Winning Balance",
+                labelStyle: TextStyle(color: Colors.white54),
+              ),
             ),
           ],
         ),
@@ -87,43 +87,34 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 "balance": double.tryParse(balCtrl.text) ?? 0,
                 "winning_balance": double.tryParse(winCtrl.text) ?? 0,
               });
-              Navigator.pop(context);
-              setState(() => loading = true);
+              if (mounted) Navigator.pop(context);
               _load();
             },
-            child: const Text("Save"),
-          )
+            child: const Text("Update", style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
         ],
       ),
     );
   }
 
-  Future<void> _toggleBan() async {
-    final banned =
-        (user?['is_banned'] == 1 || user?['is_banned'] == "1");
-    await AdminApi.post("ban_user.php", {
-      "user_id": widget.userId,
-      "ban": banned ? 0 : 1,
-    });
-    setState(() => loading = true);
-    _load();
-  }
-
-  Future<void> _sendNotification() async {
-    final msgCtrl = TextEditingController();
+  
+  Future<void> _banPermanent() async {
+    final reasonCtrl = TextEditingController();
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: AdminTheme.card,
-        title: const Text("Send Notification",
-            style: TextStyle(color: AdminTheme.orange)),
+        title: const Text("Permanent Ban", style: TextStyle(color: AdminTheme.orange)),
         content: TextField(
-          controller: msgCtrl,
+          controller: reasonCtrl,
           style: const TextStyle(color: Colors.white),
           maxLines: 3,
           decoration: const InputDecoration(
-              hintText: "Write message...",
-              hintStyle: TextStyle(color: Colors.white38)),
+            labelText: "Ban Reason",
+            labelStyle: TextStyle(color: Colors.white54),
+            hintText: "e.g. Cheating / Multiple accounts",
+            hintStyle: TextStyle(color: Colors.white38),
+          ),
         ),
         actions: [
           TextButton(
@@ -132,26 +123,127 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-                backgroundColor: AdminTheme.orange,
-                foregroundColor: Colors.black),
+                backgroundColor: AdminTheme.orange, foregroundColor: Colors.black),
             onPressed: () async {
-              await AdminApi.post("send_notification.php", {
+              await AdminApi.post("ban_user.php", {
                 "user_id": widget.userId,
-                "title": "Admin Notice",
-                "message": msgCtrl.text.trim(),
+                "action": "ban_permanent",
+                "reason": reasonCtrl.text.trim(),
               });
-              Navigator.pop(context);
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Notification sent")),
-                );
-              }
+              if (mounted) Navigator.pop(context);
+              _load();
             },
-            child: const Text("Send"),
-          )
+            child: const Text("Ban", style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _banTemporary() async {
+    DateTime selectedDate = DateTime.now().add(const Duration(hours: 24));
+    final reasonCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          backgroundColor: AdminTheme.card,
+          title: const Text("Temporary Ban", style: TextStyle(color: AdminTheme.orange)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text("Ban until:", style: TextStyle(color: Colors.white70, fontSize: 13)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AdminTheme.orange,
+                        side: BorderSide(color: AdminTheme.orange.withOpacity(0.5)),
+                      ),
+                      onPressed: () async {
+                        final pickedDate = await showDatePicker(
+                          context: context,
+                          initialDate: selectedDate,
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime.now().add(const Duration(days: 365)),
+                        );
+                        if (pickedDate != null) {
+                          final pickedTime = await showTimePicker(
+                            context: context,
+                            initialTime: TimeOfDay.fromDateTime(selectedDate),
+                          );
+                          if (pickedTime != null) {
+                            setLocal(() {
+                              selectedDate = DateTime(
+                                pickedDate.year, pickedDate.month, pickedDate.day,
+                                pickedTime.hour, pickedTime.minute,
+                              );
+                            });
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.calendar_today, size: 16),
+                      label: Text(
+                        "${selectedDate.day}/${selectedDate.month}/${selectedDate.year} ${selectedDate.hour.toString().padLeft(2, '0')}:${selectedDate.minute.toString().padLeft(2, '0')}",
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: reasonCtrl,
+                style: const TextStyle(color: Colors.white),
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: "Ban Reason",
+                  labelStyle: TextStyle(color: Colors.white54),
+                  hintText: "e.g. Cheating",
+                  hintStyle: TextStyle(color: Colors.white38),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("Cancel", style: TextStyle(color: Colors.white54)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AdminTheme.orange, foregroundColor: Colors.black),
+              onPressed: () async {
+                final formatted =
+                    "${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')} "
+                    "${selectedDate.hour.toString().padLeft(2, '0')}:${selectedDate.minute.toString().padLeft(2, '0')}:00";
+                await AdminApi.post("ban_user.php", {
+                  "user_id": widget.userId,
+                  "action": "ban_temporary",
+                  "ban_until": formatted,
+                  "reason": reasonCtrl.text.trim(),
+                });
+                if (mounted) Navigator.pop(context);
+                _load();
+              },
+              child: const Text("Ban", style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _unban() async {
+    await AdminApi.post("ban_user.php", {
+      "user_id": widget.userId,
+      "action": "unban",
+    });
+    _load();
   }
 
   @override
@@ -159,15 +251,29 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
     if (loading) {
       return const Scaffold(
         backgroundColor: AdminTheme.bg,
-        body: Center(
-            child: CircularProgressIndicator(color: AdminTheme.orange)),
+        body: Center(child: CircularProgressIndicator(color: AdminTheme.orange)),
+      );
+    }
+
+    if (user == null) {
+      return Scaffold(
+        backgroundColor: AdminTheme.bg,
+        appBar: AppBar(
+          backgroundColor: AdminTheme.bg,
+          title: const Text("User Details", style: TextStyle(color: AdminTheme.orange)),
+        ),
+        body: const Center(
+          child: Text("User not found", style: TextStyle(color: Colors.white54)),
+        ),
       );
     }
 
     final banned = (user?['is_banned'] == 1 || user?['is_banned'] == "1");
+    final banUntil = user?['ban_until'];
+    final isTempBan = banned && banUntil != null && banUntil.toString().isNotEmpty;
 
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         backgroundColor: AdminTheme.bg,
         appBar: AppBar(
@@ -182,28 +288,31 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
             )
           ],
           bottom: const TabBar(
+            isScrollable: true,
             indicatorColor: AdminTheme.orange,
             labelColor: AdminTheme.orange,
             unselectedLabelColor: Colors.white54,
             tabs: [
               Tab(icon: Icon(Icons.person), text: "Information"),
-              Tab(icon: Icon(Icons.receipt_long), text: "Transactions"),
-              Tab(icon: Icon(Icons.sports_esports), text: "Match history"),
+              Tab(icon: Icon(Icons.sports_esports), text: "Match History"),
+              Tab(icon: Icon(Icons.add_circle_outline), text: "Add Money"),
+              Tab(icon: Icon(Icons.payments), text: "Withdraw"),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            _infoTab(banned),
-            _transactionsTab(),
+            _infoTab(banned, isTempBan, banUntil),
             _matchesTab(),
+            _depositsTab(),
+            _withdrawsTab(),
           ],
         ),
       ),
     );
   }
 
-  Widget _infoTab(bool banned) {
+  Widget _infoTab(bool banned, bool isTempBan, dynamic banUntil) {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -223,8 +332,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                     const CircleAvatar(
                       radius: 28,
                       backgroundColor: Color(0xFF2A1608),
-                      child: Icon(Icons.person,
-                          color: AdminTheme.orange, size: 30),
+                      child: Icon(Icons.person, color: AdminTheme.orange, size: 30),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -252,15 +360,22 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _statBox("Gaming balance",
-                          "৳${user?['balance'] ?? 0}"),
+                      child: _statBox("Deposit Balance", "৳${user?['balance'] ?? 0}"),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _statBox("Total winning",
-                          "৳${user?['winning_balance'] ?? 0}"),
+                      child: _statBox("Winning Balance", "৳${user?['winning_balance'] ?? 0}"),
                     ),
                   ],
+                ),
+                const SizedBox(height: 10),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: _editBalance,
+                    icon: const Icon(Icons.edit, color: AdminTheme.orange, size: 16),
+                    label: const Text("Edit Balance",
+                        style: TextStyle(color: AdminTheme.orange, fontWeight: FontWeight.bold)),
+                  ),
                 ),
               ],
             ),
@@ -268,43 +383,64 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
         ),
         const SizedBox(height: 16),
         _detailRow("User ID", "${user?['id']}"),
-        _detailRow("S2K ID", "${user?['s2k_id']}"),
+        _detailRow("S2K TOUR ID", "${user?['s2k_id']}"),
         _detailRow("Username", "${user?['username']}"),
         _detailRow("Email", "${user?['email']}"),
         _detailRow("Phone", "${user?['phone']}"),
         _detailRow("Joined", "${user?['created_at']}"),
         _detailRow("Total kills", "$totalKills"),
-        _detailRow("Status", banned ? "Banned" : "Active"),
+        _detailRow("Status", banned ? (isTempBan ? "Temporary Banned" : "Permanently Banned") : "Active"),
+        if (isTempBan) _detailRow("Ban Until", "$banUntil"),
         const SizedBox(height: 24),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.redAccent,
-                  side: const BorderSide(color: Colors.redAccent),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                onPressed: _toggleBan,
-                icon: const Icon(Icons.block),
-                label: Text(banned ? "Unban user" : "Ban user"),
+
+        if (banned) ...[
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
+              onPressed: _unban,
+              icon: const Icon(Icons.check_circle),
+              label: const Text("Unban User", style: TextStyle(fontWeight: FontWeight.bold)),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AdminTheme.orange,
-                  side: const BorderSide(color: AdminTheme.orange),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+          ),
+        ] else ...[
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.redAccent,
+                    side: const BorderSide(color: Colors.redAccent),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: _banPermanent,
+                  icon: const Icon(Icons.block),
+                  label: const Text("Permanent Ban", style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
-                onPressed: _sendNotification,
-                icon: const Icon(Icons.notifications_active),
-                label: const Text("Send notification"),
               ),
-            ),
-          ],
-        ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AdminTheme.orange,
+                    side: const BorderSide(color: AdminTheme.orange),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: _banTemporary,
+                  icon: const Icon(Icons.timer),
+                  label: const Text("Temp Ban", style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -320,14 +456,11 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: const TextStyle(fontSize: 11, color: Colors.white54)),
+          Text(label, style: const TextStyle(fontSize: 11, color: Colors.white54)),
           const SizedBox(height: 4),
           Text(value,
               style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white)),
+                  fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
         ],
       ),
     );
@@ -342,48 +475,21 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label,
-              style: const TextStyle(color: Colors.white54, fontSize: 13)),
-          Text(value,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 13)),
+          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 13)),
+          Flexible(
+            child: Text(value,
+                textAlign: TextAlign.right,
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w500, fontSize: 13)),
+          ),
         ],
       ),
     );
   }
 
-  Widget _transactionsTab() {
-    if (transactions.isEmpty) {
-      return const Center(
-          child: Text("No transactions", style: TextStyle(color: Colors.white54)));
-    }
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: transactions.length,
-      itemBuilder: (_, i) {
-        final t = transactions[i];
-        return Card(
-          color: AdminTheme.card,
-          margin: const EdgeInsets.only(bottom: 8),
-          child: ListTile(
-            title: Text("${t['type']} - ৳${t['amount']}",
-                style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold)),
-            subtitle: Text(
-                "${t['method'] ?? ''} • ${t['status']} • ${t['created_at']}",
-                style: const TextStyle(color: Colors.white54, fontSize: 11)),
-          ),
-        );
-      },
-    );
-  }
-
   Widget _matchesTab() {
     if (matches.isEmpty) {
-      return const Center(
-          child: Text("No match history", style: TextStyle(color: Colors.white54)));
+      return const Center(child: Text("No match history", style: TextStyle(color: Colors.white54)));
     }
     return ListView.builder(
       padding: const EdgeInsets.all(12),
@@ -395,12 +501,59 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
           margin: const EdgeInsets.only(bottom: 8),
           child: ListTile(
             title: Text("${m['title'] ?? 'Match'} (${m['type'] ?? ''})",
-                style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold)),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
             subtitle: Text(
               "IGN: ${m['ff_ign']} • Kills: ${m['kill_count']} • Rank: ${m['rank_position']} • Prize: ৳${m['prize_won']}",
               style: const TextStyle(color: Colors.white54, fontSize: 11),
             ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _depositsTab() {
+    if (deposits.isEmpty) {
+      return const Center(child: Text("No add money history", style: TextStyle(color: Colors.white54)));
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(12),
+      itemCount: deposits.length,
+      itemBuilder: (_, i) {
+        final d = deposits[i];
+        return Card(
+          color: AdminTheme.card,
+          margin: const EdgeInsets.only(bottom: 8),
+          child: ListTile(
+            leading: const Icon(Icons.add_circle, color: Colors.greenAccent),
+            title: Text("+ ৳${d['amount']}",
+                style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold)),
+            subtitle: Text("${d['method'] ?? ''} • ${d['status']} • ${d['created_at']}",
+                style: const TextStyle(color: Colors.white54, fontSize: 11)),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _withdrawsTab() {
+    if (withdraws.isEmpty) {
+      return const Center(child: Text("No withdraw history", style: TextStyle(color: Colors.white54)));
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(12),
+      itemCount: withdraws.length,
+      itemBuilder: (_, i) {
+        final w = withdraws[i];
+        return Card(
+          color: AdminTheme.card,
+          margin: const EdgeInsets.only(bottom: 8),
+          child: ListTile(
+            leading: const Icon(Icons.payments, color: Colors.redAccent),
+            title: Text("- ৳${w['amount']}",
+                style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+            subtitle: Text("${w['method'] ?? ''} • ${w['status']} • ${w['created_at']}",
+                style: const TextStyle(color: Colors.white54, fontSize: 11)),
           ),
         );
       },

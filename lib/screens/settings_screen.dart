@@ -10,17 +10,17 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final primaryCtrl = TextEditingController();
-  final bgCtrl = TextEditingController();
-  final cardCtrl = TextEditingController();
-  final splashBgCtrl = TextEditingController();
-  final splashGlowCtrl = TextEditingController();
-  final splashTextCtrl = TextEditingController();
   final videoCtrl = TextEditingController();
-  final bannerCtrl = TextEditingController();
   final titleCtrl = TextEditingController();
   final textCtrl = TextEditingController();
   final buttonCtrl = TextEditingController();
+
+  final bkashCtrl = TextEditingController();
+  final nagadCtrl = TextEditingController();
+  final rocketCtrl = TextEditingController();
+  String bkashType = 'Personal';
+  String nagadType = 'Personal';
+  String rocketType = 'Personal';
 
   bool loading = true;
   bool saving = false;
@@ -28,25 +28,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    _loadSettings();
+    _load();
   }
 
-  Future<void> _loadSettings() async {
+  Future<void> _load() async {
     try {
       final res = await AdminApi.get("settings_get.php");
       if (res['status'] == 'success' && res['data'] != null) {
         final d = res['data'];
-        primaryCtrl.text = d['primary_color'] ?? '#1A3BFF';
-        bgCtrl.text = d['bg_color'] ?? '#000000';
-        cardCtrl.text = d['card_color'] ?? '#1A1A1A';
-        splashBgCtrl.text = d['splash_bg_color'] ?? '#000000';
-        splashGlowCtrl.text = d['splash_glow_color'] ?? '#1A3BFF';
-        splashTextCtrl.text = d['splash_text_color'] ?? '#2B5CFF';
         videoCtrl.text = d['video_url'] ?? '';
-        bannerCtrl.text = d['banner_url'] ?? '';
         titleCtrl.text = d['welcome_title'] ?? 'WELCOME NOTICE';
         textCtrl.text = d['welcome_text'] ?? '';
         buttonCtrl.text = d['welcome_button'] ?? 'READ ALL TO CONTINUE';
+
+        bkashCtrl.text = d['bkash_number'] ?? '';
+        bkashType = (d['bkash_type'] ?? 'Personal') == 'Agent' ? 'Agent' : 'Personal';
+
+        nagadCtrl.text = d['nagad_number'] ?? '';
+        nagadType = (d['nagad_type'] ?? 'Personal') == 'Agent' ? 'Agent' : 'Personal';
+
+        rocketCtrl.text = d['rocket_number'] ?? '';
+        rocketType = (d['rocket_type'] ?? 'Personal') == 'Agent' ? 'Agent' : 'Personal';
       }
     } catch (_) {}
     if (mounted) setState(() => loading = false);
@@ -55,33 +57,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _save() async {
     setState(() => saving = true);
     try {
-      final res = await AdminApi.post("settings_update.php", {
-        "primary_color": primaryCtrl.text.trim(),
-        "bg_color": bgCtrl.text.trim(),
-        "card_color": cardCtrl.text.trim(),
-        "splash_bg_color": splashBgCtrl.text.trim(),
-        "splash_glow_color": splashGlowCtrl.text.trim(),
-        "splash_text_color": splashTextCtrl.text.trim(),
+      final res = await AdminApi.post("settings_update_content.php", {
         "video_url": videoCtrl.text.trim(),
-        "banner_url": bannerCtrl.text.trim(),
+        "bkash_number": bkashCtrl.text.trim(),
+        "bkash_type": bkashType,
+        "nagad_number": nagadCtrl.text.trim(),
+        "nagad_type": nagadType,
+        "rocket_number": rocketCtrl.text.trim(),
+        "rocket_type": rocketType,
         "welcome_title": titleCtrl.text.trim(),
         "welcome_text": textCtrl.text.trim(),
         "welcome_button": buttonCtrl.text.trim(),
       });
 
       if (res['status'] == 'success') {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Settings saved successfully")),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Settings saved successfully"),
+              backgroundColor: Color(0xFF143D14),
+            ),
+          );
+        }
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message'] ?? "Save failed")),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(res['message'] ?? "Save failed")),
+          );
+        }
       }
     } catch (_) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Server connection error")),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Server error")),
+        );
+      }
     }
     if (mounted) setState(() => saving = false);
   }
@@ -100,20 +110,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _sectionTitle("Theme Colors"),
-                _field("Primary Color", primaryCtrl),
-                _field("Background Color", bgCtrl),
-                _field("Card Color", cardCtrl),
-                _field("Splash Background", splashBgCtrl),
-                _field("Splash Glow Color", splashGlowCtrl),
-                _field("Splash Text Color", splashTextCtrl),
-
-                const SizedBox(height: 16),
-                _sectionTitle("Banner & Video"),
-                _field("Banner Image URL", bannerCtrl),
+                _sectionTitle("Video Tutorial"),
                 _field("Video Tutorial URL", videoCtrl),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
+                _sectionTitle("Payment Numbers"),
+                _paymentField("bKash Number", bkashCtrl, bkashType,
+                    (v) => setState(() => bkashType = v)),
+                _paymentField("Nagad Number", nagadCtrl, nagadType,
+                    (v) => setState(() => nagadType = v)),
+                _paymentField("Rocket Number", rocketCtrl, rocketType,
+                    (v) => setState(() => rocketType = v)),
+
+                const SizedBox(height: 18),
                 _sectionTitle("Welcome Notice"),
                 _field("Title", titleCtrl),
                 _field("Notice Text", textCtrl, maxLines: 4),
@@ -152,7 +161,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
 
   Widget _field(String label, TextEditingController ctrl,
-      {bool obscure = false, int maxLines = 1}) {
+      {int maxLines = 1}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -162,7 +171,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 4),
           TextField(
             controller: ctrl,
-            obscureText: obscure,
             maxLines: maxLines,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
@@ -176,6 +184,80 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _paymentField(String label, TextEditingController ctrl,
+      String currentType, Function(String) onTypeChanged) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AdminTheme.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: ctrl,
+            keyboardType: TextInputType.phone,
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              hintText: "01XXXXXXXXX",
+              hintStyle: const TextStyle(color: Colors.white38),
+              filled: true,
+              fillColor: Colors.black,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Text("Account Type:",
+                  style: TextStyle(color: Colors.white70, fontSize: 12)),
+              const SizedBox(width: 12),
+              _typeChip("Personal", currentType == 'Personal', () {
+                onTypeChanged('Personal');
+              }),
+              const SizedBox(width: 8),
+              _typeChip("Agent", currentType == 'Agent', () {
+                onTypeChanged('Agent');
+              }),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _typeChip(String label, bool selected, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? AdminTheme.orange : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+              color: selected ? AdminTheme.orange : Colors.white38),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? Colors.black : Colors.white70,
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
+        ),
       ),
     );
   }

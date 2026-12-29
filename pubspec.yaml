@@ -1,0 +1,18 @@
+name: s2k_tour_admin
+description: S2K TOUR Admin App
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  cupertino_icons: ^1.0.6
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/admin_logo.png

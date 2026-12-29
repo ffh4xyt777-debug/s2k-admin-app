@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/admin_theme.dart';
-import '../core/admin_message.dart';
 import '../core/admin_api.dart';
+import '../core/admin_message.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -13,13 +13,17 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final videoCtrl = TextEditingController();
   final videoTitleCtrl = TextEditingController();
-  final titleCtrl = TextEditingController();
-  final textCtrl = TextEditingController();
-  final buttonCtrl = TextEditingController();
-
   final bkashCtrl = TextEditingController();
   final nagadCtrl = TextEditingController();
   final rocketCtrl = TextEditingController();
+  final titleCtrl = TextEditingController();
+  final textCtrl = TextEditingController();
+  final buttonCtrl = TextEditingController();
+  final supportCtrl = TextEditingController();
+  final howAddCtrl = TextEditingController();
+  final howJoinCtrl = TextEditingController();
+  final howWithdrawCtrl = TextEditingController();
+
   String bkashType = 'Personal';
   String nagadType = 'Personal';
   String rocketType = 'Personal';
@@ -39,20 +43,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (res['status'] == 'success' && res['data'] != null) {
         final d = res['data'];
         videoCtrl.text = d['video_url'] ?? '';
-        videoTitleCtrl.text = d['video_title'] ?? 'account khulte na parle ei khane click kore video dekhun';
+        videoTitleCtrl.text = d['video_title'] ?? '';
+        bkashCtrl.text = d['bkash_number'] ?? '';
+        bkashType = (d['bkash_type'] ?? 'Personal') == 'Agent' ? 'Agent' : 'Personal';
+        nagadCtrl.text = d['nagad_number'] ?? '';
+        nagadType = (d['nagad_type'] ?? 'Personal') == 'Agent' ? 'Agent' : 'Personal';
+        rocketCtrl.text = d['rocket_number'] ?? '';
+        rocketType = (d['rocket_type'] ?? 'Personal') == 'Agent' ? 'Agent' : 'Personal';
         titleCtrl.text = d['welcome_title'] ?? 'WELCOME NOTICE';
         textCtrl.text = d['welcome_text'] ?? '';
         buttonCtrl.text = d['welcome_button'] ?? 'READ ALL TO CONTINUE';
-
-        bkashCtrl.text = d['bkash_number'] ?? '';
-        bkashType = (d['bkash_type'] ?? 'Personal') == 'Agent' ? 'Agent' : 'Personal';
-
-        nagadCtrl.text = d['nagad_number'] ?? '';
-        nagadType = (d['nagad_type'] ?? 'Personal') == 'Agent' ? 'Agent' : 'Personal';
-
-        rocketCtrl.text = d['rocket_number'] ?? '';
-        rocketType = (d['rocket_type'] ?? 'Personal') == 'Agent' ? 'Agent' : 'Personal';
+        supportCtrl.text = d['support_link'] ?? '';
+        howAddCtrl.text = d['how_add_money_link'] ?? '';
+        howJoinCtrl.text = d['how_join_match_link'] ?? '';
+        howWithdrawCtrl.text = d['how_withdraw_link'] ?? '';
       }
+      // support_settings থেকে support_link লোড
+      try {
+        final supRes = await AdminApi.get("support_get.php");
+        if (supRes['status'] == 'success') {
+          supportCtrl.text = supRes['support_link'] ?? '';
+        }
+      } catch (_) {}
     } catch (_) {}
     if (mounted) setState(() => loading = false);
   }
@@ -60,6 +72,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _save() async {
     setState(() => saving = true);
     try {
+      // Support link আপডেট
+      if (supportCtrl.text.trim().isNotEmpty) {
+        await AdminApi.post("support_update.php", {
+          "support_link": supportCtrl.text.trim(),
+        });
+      }
+
+      // Content আপডেট
       final res = await AdminApi.post("settings_update_content.php", {
         "video_url": videoCtrl.text.trim(),
         "video_title": videoTitleCtrl.text.trim(),
@@ -72,28 +92,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
         "welcome_title": titleCtrl.text.trim(),
         "welcome_text": textCtrl.text.trim(),
         "welcome_button": buttonCtrl.text.trim(),
+        "how_add_money_link": howAddCtrl.text.trim(),
+        "how_join_match_link": howJoinCtrl.text.trim(),
+        "how_withdraw_link": howWithdrawCtrl.text.trim(),
       });
 
       if (res['status'] == 'success') {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Settings saved successfully"),
-              backgroundColor: Color(0xFF143D14),
-            ),
-          );
+          AdminMessage.show(context, "Settings saved successfully", type: 'success');
         }
       } else {
         if (mounted) {
-          AdminMessage.show(context, "Action completed", type: 'success');
+          AdminMessage.show(context, res['message'] ?? "Save failed", type: 'error');
         }
       }
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Server error")),
-        );
-      }
+      if (mounted) AdminMessage.show(context, "Server error", type: 'error');
     }
     if (mounted) setState(() => saving = false);
   }
@@ -131,6 +145,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _field("Notice Text", textCtrl, maxLines: 4),
                 _field("Button Text", buttonCtrl),
 
+                const SizedBox(height: 18),
+                _sectionTitle("Support & Help Links"),
+                _field("Support Link (Telegram/WhatsApp)", supportCtrl),
+                _field("How to add money? (Link)", howAddCtrl),
+                _field("How to join a match? (Link)", howJoinCtrl),
+                _field("How to withdraw? (Link)", howWithdrawCtrl),
+
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
@@ -139,8 +160,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AdminTheme.orange,
                       foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: saving ? null : _save,
                     child: saving
@@ -158,13 +178,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Text(t,
             style: const TextStyle(
-                color: AdminTheme.orange,
-                fontSize: 15,
-                fontWeight: FontWeight.bold)),
+                color: AdminTheme.orange, fontSize: 15, fontWeight: FontWeight.bold)),
       );
 
-  Widget _field(String label, TextEditingController ctrl,
-      {int maxLines = 1}) {
+  Widget _field(String label, TextEditingController ctrl, {int maxLines = 1}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -250,8 +267,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         decoration: BoxDecoration(
           color: selected ? AdminTheme.orange : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-              color: selected ? AdminTheme.orange : Colors.white38),
+          border: Border.all(color: selected ? AdminTheme.orange : Colors.white38),
         ),
         child: Text(
           label,

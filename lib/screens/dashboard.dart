@@ -1,3 +1,5 @@
+import 'category_screen.dart';
+import 'theme_settings_screen.dart';
 import 'home_slider_screen.dart';
 import 'push_notification_screen.dart';
 import 'users_list_screen.dart';
@@ -265,6 +267,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           }),
           _drawerItem(Icons.category, "Category", () {
             Navigator.pop(context);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const CategoryScreen()));
           }),
           _drawerItem(Icons.notifications_active, "Push Notification", () {
             Navigator.pop(context);
@@ -279,6 +282,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
           _drawerItem(Icons.view_carousel, "Home Slider", () {
             Navigator.pop(context);
             Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeSliderScreen()));
+          }),
+          _drawerItem(Icons.color_lens, "Theme Colors", () {
+            Navigator.pop(context);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const ThemeSettingsScreen()));
           }),
           _drawerItem(Icons.settings, "Settings", () {
             Navigator.pop(context);

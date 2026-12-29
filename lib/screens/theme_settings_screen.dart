@@ -52,11 +52,6 @@ class _ThemeSettingsScreenState extends State<ThemeSettingsScreen> {
         "splash_bg_color": splashBgCtrl.text.trim(),
         "splash_glow_color": splashGlowCtrl.text.trim(),
         "splash_text_color": splashTextCtrl.text.trim(),
-        "video_url": "",
-        "banner_url": "",
-        "welcome_title": "",
-        "welcome_text": "",
-        "welcome_button": ""
       });
 
       if (res['status'] == 'success') {

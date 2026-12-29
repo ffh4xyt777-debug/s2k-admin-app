@@ -11,6 +11,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final videoCtrl = TextEditingController();
+  final videoTitleCtrl = TextEditingController();
   final titleCtrl = TextEditingController();
   final textCtrl = TextEditingController();
   final buttonCtrl = TextEditingController();
@@ -37,6 +38,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (res['status'] == 'success' && res['data'] != null) {
         final d = res['data'];
         videoCtrl.text = d['video_url'] ?? '';
+        videoTitleCtrl.text = d['video_title'] ?? 'account khulte na parle ei khane click kore video dekhun';
         titleCtrl.text = d['welcome_title'] ?? 'WELCOME NOTICE';
         textCtrl.text = d['welcome_text'] ?? '';
         buttonCtrl.text = d['welcome_button'] ?? 'READ ALL TO CONTINUE';
@@ -59,6 +61,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final res = await AdminApi.post("settings_update_content.php", {
         "video_url": videoCtrl.text.trim(),
+        "video_title": videoTitleCtrl.text.trim(),
         "bkash_number": bkashCtrl.text.trim(),
         "bkash_type": bkashType,
         "nagad_number": nagadCtrl.text.trim(),
@@ -112,6 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 _sectionTitle("Video Tutorial"),
                 _field("Video Tutorial URL", videoCtrl),
+                _field("Video Button Text", videoTitleCtrl),
 
                 const SizedBox(height: 18),
                 _sectionTitle("Payment Numbers"),

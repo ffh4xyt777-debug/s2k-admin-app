@@ -31,15 +31,26 @@ class _HomeSliderScreenState extends State<HomeSliderScreen> {
   }
 
   Future<void> _delete(int id) async {
-    await AdminApi.post("sliders.php", {"action": "delete", "id": id});
+    final res = await AdminApi.post("sliders.php", {
+      "action": "delete",
+      "id": id,
+    });
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res['message'] ?? "Deleted"),
+          backgroundColor: res['status'] == 'success'
+              ? const Color(0xFF143D14)
+              : const Color(0xFF3D1414),
+        ),
+      );
+    }
     _load();
   }
 
   Future<void> _openEditor({Map<String, dynamic>? existing}) async {
-    final titleCtrl = TextEditingController(text: existing?['title'] ?? '');
     final imageCtrl = TextEditingController(text: existing?['media_url'] ?? '');
     final videoCtrl = TextEditingController(text: existing?['video_url'] ?? '');
-    final orderCtrl = TextEditingController(text: "${existing?['sort_order'] ?? 0}");
 
     showDialog(
       context: context,
@@ -51,10 +62,8 @@ class _HomeSliderScreenState extends State<HomeSliderScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _field("Title (optional)", titleCtrl),
               _field("Image URL", imageCtrl),
               _field("Video URL (optional)", videoCtrl),
-              _field("Sort Order", orderCtrl, number: true),
             ],
           ),
         ),
@@ -67,13 +76,19 @@ class _HomeSliderScreenState extends State<HomeSliderScreen> {
             style: ElevatedButton.styleFrom(
                 backgroundColor: AdminTheme.orange, foregroundColor: Colors.black),
             onPressed: () async {
+              if (imageCtrl.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Image URL required")),
+                );
+                return;
+              }
               final payload = {
                 "action": existing == null ? "add" : "edit",
-                "title": titleCtrl.text.trim(),
                 "media_type": "image",
                 "media_url": imageCtrl.text.trim(),
                 "video_url": videoCtrl.text.trim(),
-                "sort_order": int.tryParse(orderCtrl.text) ?? 0,
+                "title": "",
+                "sort_order": 0,
               };
               if (existing != null) payload["id"] = existing['id'];
               await AdminApi.post("sliders.php", payload);
@@ -88,12 +103,11 @@ class _HomeSliderScreenState extends State<HomeSliderScreen> {
     );
   }
 
-  Widget _field(String label, TextEditingController ctrl, {bool number = false}) {
+  Widget _field(String label, TextEditingController ctrl) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: TextField(
         controller: ctrl,
-        keyboardType: number ? TextInputType.number : TextInputType.text,
         style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
           labelText: label,
@@ -164,11 +178,6 @@ class _HomeSliderScreenState extends State<HomeSliderScreen> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(s['title'] ?? 'No title',
-                                          style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.bold)),
-                                      const SizedBox(height: 4),
                                       Text("Image: ${s['media_url'] ?? ''}",
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
@@ -178,8 +187,6 @@ class _HomeSliderScreenState extends State<HomeSliderScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(color: AdminTheme.orange, fontSize: 11)),
-                                      Text("Order: ${s['sort_order'] ?? 0}",
-                                          style: const TextStyle(color: Colors.white38, fontSize: 11)),
                                     ],
                                   ),
                                 ),

@@ -17,6 +17,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   List<dynamic> matches = [];
   int totalKills = 0;
   bool loading = true;
+  String? error;
 
   @override
   void initState() {
@@ -25,18 +26,24 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => loading = true);
+    setState(() {
+      loading = true;
+      error = null;
+    });
     try {
-      final res =
-          await AdminApi.get("user_details.php?user_id=${widget.userId}");
+      final res = await AdminApi.get("user_details.php?user_id=${widget.userId}");
       if (res['status'] == 'success') {
         user = res['user'];
         deposits = res['deposits'] ?? [];
         withdraws = res['withdraws'] ?? [];
         matches = res['matches'] ?? [];
         totalKills = res['total_kills'] ?? 0;
+      } else {
+        error = res['message'] ?? "User not found";
       }
-    } catch (_) {}
+    } catch (e) {
+      error = "Server connection error";
+    }
     if (mounted) setState(() => loading = false);
   }
 
@@ -97,7 +104,6 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
     );
   }
 
-  
   Future<void> _banPermanent() async {
     final reasonCtrl = TextEditingController();
     showDialog(
@@ -123,7 +129,8 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-                backgroundColor: AdminTheme.orange, foregroundColor: Colors.black),
+                backgroundColor: AdminTheme.orange,
+                foregroundColor: Colors.black),
             onPressed: () async {
               await AdminApi.post("ban_user.php", {
                 "user_id": widget.userId,
@@ -156,44 +163,38 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
             children: [
               const Text("Ban until:", style: TextStyle(color: Colors.white70, fontSize: 13)),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AdminTheme.orange,
-                        side: BorderSide(color: AdminTheme.orange.withOpacity(0.5)),
-                      ),
-                      onPressed: () async {
-                        final pickedDate = await showDatePicker(
-                          context: context,
-                          initialDate: selectedDate,
-                          firstDate: DateTime.now(),
-                          lastDate: DateTime.now().add(const Duration(days: 365)),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AdminTheme.orange,
+                  side: BorderSide(color: AdminTheme.orange.withOpacity(0.5)),
+                ),
+                onPressed: () async {
+                  final pickedDate = await showDatePicker(
+                    context: context,
+                    initialDate: selectedDate,
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime.now().add(const Duration(days: 365)),
+                  );
+                  if (pickedDate != null) {
+                    final pickedTime = await showTimePicker(
+                      context: context,
+                      initialTime: TimeOfDay.fromDateTime(selectedDate),
+                    );
+                    if (pickedTime != null) {
+                      setLocal(() {
+                        selectedDate = DateTime(
+                          pickedDate.year, pickedDate.month, pickedDate.day,
+                          pickedTime.hour, pickedTime.minute,
                         );
-                        if (pickedDate != null) {
-                          final pickedTime = await showTimePicker(
-                            context: context,
-                            initialTime: TimeOfDay.fromDateTime(selectedDate),
-                          );
-                          if (pickedTime != null) {
-                            setLocal(() {
-                              selectedDate = DateTime(
-                                pickedDate.year, pickedDate.month, pickedDate.day,
-                                pickedTime.hour, pickedTime.minute,
-                              );
-                            });
-                          }
-                        }
-                      },
-                      icon: const Icon(Icons.calendar_today, size: 16),
-                      label: Text(
-                        "${selectedDate.day}/${selectedDate.month}/${selectedDate.year} ${selectedDate.hour.toString().padLeft(2, '0')}:${selectedDate.minute.toString().padLeft(2, '0')}",
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ),
-                ],
+                      });
+                    }
+                  }
+                },
+                icon: const Icon(Icons.calendar_today, size: 16),
+                label: Text(
+                  "${selectedDate.day}/${selectedDate.month}/${selectedDate.year} ${selectedDate.hour.toString().padLeft(2, '0')}:${selectedDate.minute.toString().padLeft(2, '0')}",
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
               const SizedBox(height: 14),
               TextField(
@@ -216,7 +217,8 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                  backgroundColor: AdminTheme.orange, foregroundColor: Colors.black),
+                  backgroundColor: AdminTheme.orange,
+                  foregroundColor: Colors.black),
               onPressed: () async {
                 final formatted =
                     "${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')} "
@@ -255,15 +257,30 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
       );
     }
 
-    if (user == null) {
+    if (error != null || user == null) {
       return Scaffold(
         backgroundColor: AdminTheme.bg,
         appBar: AppBar(
           backgroundColor: AdminTheme.bg,
+          iconTheme: const IconThemeData(color: AdminTheme.orange),
           title: const Text("User Details", style: TextStyle(color: AdminTheme.orange)),
         ),
-        body: const Center(
-          child: Text("User not found", style: TextStyle(color: Colors.white54)),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+              const SizedBox(height: 12),
+              Text(error ?? "User not found",
+                  style: const TextStyle(color: Colors.white70, fontSize: 15)),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: AdminTheme.orange),
+                onPressed: _load,
+                child: const Text("Retry", style: TextStyle(color: Colors.black)),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -391,6 +408,8 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
         _detailRow("Total kills", "$totalKills"),
         _detailRow("Status", banned ? (isTempBan ? "Temporary Banned" : "Permanently Banned") : "Active"),
         if (isTempBan) _detailRow("Ban Until", "$banUntil"),
+        if (banned && (user?['ban_reason'] ?? '').toString().isNotEmpty)
+          _detailRow("Ban Reason", "${user?['ban_reason']}"),
         const SizedBox(height: 24),
 
         if (banned) ...[

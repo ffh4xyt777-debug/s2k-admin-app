@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/admin_theme.dart';
+import '../core/admin_message.dart';
 import '../core/admin_api.dart';
 
 class ThemeSettingsScreen extends StatefulWidget {
@@ -65,9 +66,7 @@ class _ThemeSettingsScreenState extends State<ThemeSettingsScreen> {
         }
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(res['message'] ?? "Update failed")),
-          );
+          AdminMessage.show(context, "Action completed", type: 'success');
         }
       }
     } catch (_) {

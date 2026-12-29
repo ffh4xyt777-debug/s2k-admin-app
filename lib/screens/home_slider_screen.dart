@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/admin_theme.dart';
 import '../core/admin_api.dart';
+import '../core/admin_message.dart';
 
 class HomeSliderScreen extends StatefulWidget {
   const HomeSliderScreen({super.key});
@@ -30,19 +31,58 @@ class _HomeSliderScreenState extends State<HomeSliderScreen> {
     if (mounted) setState(() => loading = false);
   }
 
+  // ডিলিট Confirmation Dialog
+  Future<void> _confirmDelete(int id) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AdminTheme.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: AdminTheme.orange.withOpacity(0.5)),
+        ),
+        title: const Text(
+          "Delete Slider",
+          style: TextStyle(color: AdminTheme.orange, fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          "Are you sure?",
+          style: TextStyle(color: Colors.white70, fontSize: 15),
+        ),
+        actions: [
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: Colors.white70),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text("No", style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text("Yes", style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await _delete(id);
+    }
+  }
+
   Future<void> _delete(int id) async {
     final res = await AdminApi.post("sliders.php", {
       "action": "delete",
       "id": id,
     });
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(res['message'] ?? "Deleted"),
-          backgroundColor: res['status'] == 'success'
-              ? const Color(0xFF143D14)
-              : const Color(0xFF3D1414),
-        ),
+      AdminMessage.show(
+        context,
+        res['message'] ?? "Deleted",
+        type: res['status'] == 'success' ? 'success' : 'error',
       );
     }
     _load();
@@ -77,9 +117,7 @@ class _HomeSliderScreenState extends State<HomeSliderScreen> {
                 backgroundColor: AdminTheme.orange, foregroundColor: Colors.black),
             onPressed: () async {
               if (imageCtrl.text.trim().isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Image URL required")),
-                );
+                AdminMessage.show(context, "Image URL required", type: 'error');
                 return;
               }
               final payload = {
@@ -91,8 +129,13 @@ class _HomeSliderScreenState extends State<HomeSliderScreen> {
                 "sort_order": 0,
               };
               if (existing != null) payload["id"] = existing['id'];
-              await AdminApi.post("sliders.php", payload);
+              final res = await AdminApi.post("sliders.php", payload);
               if (mounted) Navigator.pop(context);
+              AdminMessage.show(
+                context,
+                res['message'] ?? (existing == null ? "Slider added" : "Slider updated"),
+                type: res['status'] == 'success' ? 'success' : 'error',
+              );
               _load();
             },
             child: Text(existing == null ? "Add" : "Update",
@@ -196,7 +239,7 @@ class _HomeSliderScreenState extends State<HomeSliderScreen> {
                                 ),
                                 IconButton(
                                   icon: const Icon(Icons.delete, color: Colors.redAccent),
-                                  onPressed: () => _delete(s['id']),
+                                  onPressed: () => _confirmDelete(s['id']),
                                 ),
                               ],
                             ),

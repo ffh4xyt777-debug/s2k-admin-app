@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/admin_theme.dart';
+import '../core/admin_message.dart';
 import '../core/admin_api.dart';
 
 class PushNotificationScreen extends StatefulWidget {
@@ -46,23 +47,7 @@ class _PushNotificationScreenState extends State<PushNotificationScreen> {
   void _snack(String msg, {required bool success}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: success ? const Color(0xFF143D14) : const Color(0xFF3D1414),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        content: Row(
-          children: [
-            Icon(success ? Icons.check_circle : Icons.error_outline,
-                color: success ? Colors.greenAccent : Colors.redAccent),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(msg, style: const TextStyle(color: Colors.white)),
-            ),
-          ],
-        ),
-      ),
-    );
+    AdminMessage.show(context, "Action completed", type: 'success');
   }
 
   @override

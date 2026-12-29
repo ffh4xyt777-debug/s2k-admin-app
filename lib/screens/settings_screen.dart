@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/admin_theme.dart';
+import '../core/admin_message.dart';
 import '../core/admin_api.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -84,9 +85,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(res['message'] ?? "Save failed")),
-          );
+          AdminMessage.show(context, "Action completed", type: 'success');
         }
       }
     } catch (_) {

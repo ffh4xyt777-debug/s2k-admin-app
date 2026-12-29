@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/admin_theme.dart';
 import '../core/admin_api.dart';
+import '../core/admin_message.dart';
 
 class CategoryScreen extends StatefulWidget {
   const CategoryScreen({super.key});
@@ -12,6 +13,9 @@ class CategoryScreen extends StatefulWidget {
 class _CategoryScreenState extends State<CategoryScreen> {
   List<dynamic> categories = [];
   bool loading = true;
+
+  // Section অপশনগুলো
+  final List<String> sections = ['BR', 'SQUAD', 'LONEWOLF', 'HEADSHOT', 'SURVIVE'];
 
   @override
   void initState() {
@@ -30,19 +34,58 @@ class _CategoryScreenState extends State<CategoryScreen> {
     if (mounted) setState(() => loading = false);
   }
 
+  // ডিলিট Confirmation Dialog
+  Future<void> _confirmDelete(int id) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AdminTheme.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: AdminTheme.orange.withOpacity(0.5)),
+        ),
+        title: const Text(
+          "Delete Category",
+          style: TextStyle(color: AdminTheme.orange, fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          "Are you sure?",
+          style: TextStyle(color: Colors.white70, fontSize: 15),
+        ),
+        actions: [
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: Colors.white70),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text("No", style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text("Yes", style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await _delete(id);
+    }
+  }
+
   Future<void> _delete(int id) async {
     final res = await AdminApi.post("categories.php", {
       "action": "delete",
       "id": id,
     });
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(res['message'] ?? "Deleted"),
-          backgroundColor: res['status'] == 'success'
-              ? const Color(0xFF143D14)
-              : const Color(0xFF3D1414),
-        ),
+      AdminMessage.show(
+        context,
+        res['message'] ?? "Deleted",
+        type: res['status'] == 'success' ? 'success' : 'error',
       );
     }
     _load();
@@ -51,7 +94,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
   Future<void> _openEditor({Map<String, dynamic>? existing}) async {
     final titleCtrl = TextEditingController(text: existing?['title'] ?? '');
     final imageCtrl = TextEditingController(text: existing?['image_url'] ?? '');
-    String section = existing?['section'] ?? 'BR';
+    String selectedSection = existing?['section'] ?? 'BR';
+    if (!sections.contains(selectedSection)) selectedSection = 'BR';
 
     showDialog(
       context: context,
@@ -63,18 +107,21 @@ class _CategoryScreenState extends State<CategoryScreen> {
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _field("Category Name (e.g. BR SOLO)", titleCtrl),
                 _field("Image URL", imageCtrl),
+                const SizedBox(height: 12),
+                const Text("Section:", style: TextStyle(color: Colors.white70, fontSize: 13)),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Text("Section:", style: TextStyle(color: Colors.white70, fontSize: 13)),
-                    const SizedBox(width: 12),
-                    _chip("BR", section == 'BR', () => setLocal(() => section = 'BR')),
-                    const SizedBox(width: 8),
-                    _chip("SQUAD", section == 'SQUAD', () => setLocal(() => section = 'SQUAD')),
-                  ],
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: sections.map((sec) {
+                    return _chip(sec, selectedSection == sec, () {
+                      setLocal(() => selectedSection = sec);
+                    });
+                  }).toList(),
                 ),
               ],
             ),
@@ -89,20 +136,24 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   backgroundColor: AdminTheme.orange, foregroundColor: Colors.black),
               onPressed: () async {
                 if (titleCtrl.text.trim().isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Category name required")),
-                  );
+                  AdminMessage.show(context, "Category name required", type: 'error');
                   return;
                 }
                 final payload = {
                   "action": existing == null ? "add" : "edit",
                   "title": titleCtrl.text.trim(),
                   "image_url": imageCtrl.text.trim(),
-                  "section": section,
+                  "section": selectedSection,
                 };
                 if (existing != null) payload["id"] = existing['id'];
-                await AdminApi.post("categories.php", payload);
-                if (mounted) Navigator.pop(context);
+                final res = await AdminApi.post("categories.php", payload);
+                if (mounted) {
+                  Navigator.pop(context);
+                  AdminMessage.show(
+                      context,
+                      res['message'] ?? (existing == null ? "Category added" : "Category updated"),
+                      type: res['status'] == 'success' ? 'success' : 'error');
+                }
                 _load();
               },
               child: Text(existing == null ? "Add" : "Update",
@@ -135,7 +186,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: selected ? AdminTheme.orange : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
@@ -214,7 +265,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                             ),
                             IconButton(
                               icon: const Icon(Icons.delete, color: Colors.redAccent),
-                              onPressed: () => _delete(c['id']),
+                              onPressed: () => _confirmDelete(c['id']),
                             ),
                           ],
                         ),

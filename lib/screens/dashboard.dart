@@ -7,6 +7,7 @@ import 'admin_login.dart';
 import 'settings_screen.dart';
 import 'package:flutter/material.dart';
 import '../core/admin_theme.dart';
+import '../core/admin_message.dart';
 import '../core/admin_api.dart';
 
 class AdminDashboard extends StatefulWidget {

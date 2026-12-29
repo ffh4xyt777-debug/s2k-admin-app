@@ -1,3 +1,7 @@
+import 'push_notification_screen.dart';
+import 'users_list_screen.dart';
+import 'admin_login.dart';
+import 'settings_screen.dart';
 import 'package:flutter/material.dart';
 import '../core/admin_theme.dart';
 import '../core/admin_api.dart';
@@ -245,28 +249,52 @@ class _AdminDashboardState extends State<AdminDashboard> {
           const SizedBox(height: 4),
           const Text("admin@s2ktour.top", style: TextStyle(color: Colors.white54, fontSize: 12)),
           const Divider(color: Colors.white12, height: 30),
-          _drawerItem(Icons.dashboard, "Dashboard"),
-          _drawerItem(Icons.people, "Users"),
-          _drawerItem(Icons.account_balance_wallet, "Deposit"),
-          _drawerItem(Icons.payments, "Withdraw"),
-          _drawerItem(Icons.category, "Category"),
-          _drawerItem(Icons.notifications_active, "Push Notification"),
-          _drawerItem(Icons.sports_esports, "Matches"),
-          _drawerItem(Icons.emoji_events, "Winning"),
-          _drawerItem(Icons.settings, "Settings"),
+          _drawerItem(Icons.dashboard, "Dashboard", () {
+            Navigator.pop(context);
+          }),
+          _drawerItem(Icons.people, "Users", () {
+            Navigator.pop(context);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const UsersListScreen()));
+          }),
+          _drawerItem(Icons.account_balance_wallet, "Deposit", () {
+            Navigator.pop(context);
+          }),
+          _drawerItem(Icons.payments, "Withdraw", () {
+            Navigator.pop(context);
+          }),
+          _drawerItem(Icons.category, "Category", () {
+            Navigator.pop(context);
+          }),
+          _drawerItem(Icons.notifications_active, "Push Notification", () {
+            Navigator.pop(context);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const PushNotificationScreen()));
+          }),
+          _drawerItem(Icons.sports_esports, "Matches", () {
+            Navigator.pop(context);
+          }),
+          _drawerItem(Icons.emoji_events, "Winning", () {
+            Navigator.pop(context);
+          }),
+          _drawerItem(Icons.settings, "Settings", () {
+            Navigator.pop(context);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
+          }),
           const Spacer(),
-          _drawerItem(Icons.logout, "Logout"),
+          _drawerItem(Icons.logout, "Logout", () {
+            Navigator.pop(context);
+            Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AdminLogin()));
+          }),
           const SizedBox(height: 20),
         ],
       ),
     );
   }
 
-  Widget _drawerItem(IconData icon, String title) {
+  Widget _drawerItem(IconData icon, String title, VoidCallback onTap) {
     return ListTile(
       leading: Icon(icon, color: Colors.white70),
       title: Text(title, style: const TextStyle(color: Colors.white, fontSize: 15)),
-      onTap: () {},
+      onTap: onTap,
     );
   }
 }

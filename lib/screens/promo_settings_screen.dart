@@ -11,9 +11,17 @@ class PromoSettingsScreen extends StatefulWidget {
 }
 
 class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
-  final titleCtrl = TextEditingController();
-  final textCtrl = TextEditingController();
-  final linkCtrl = TextEditingController();
+  final dailyLimitCtrl = TextEditingController();
+  final minViewsCtrl = TextEditingController();
+  final rateViewsCtrl = TextEditingController();
+  final bonusLikesCtrl = TextEditingController();
+  final bonusCommentsCtrl = TextEditingController();
+
+  bool allowYoutube = true;
+  bool allowTiktok = true;
+  bool allowFacebook = true;
+  bool allowInstagram = true;
+  bool allowOther = true;
 
   bool loading = true;
   bool saving = false;
@@ -29,9 +37,16 @@ class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
       final res = await AdminApi.get("promo_settings.php");
       if (res['status'] == 'success' && res['data'] != null) {
         final d = res['data'];
-        titleCtrl.text = d['promo_title'] ?? '';
-        textCtrl.text = d['promo_text'] ?? '';
-        linkCtrl.text = d['promo_link'] ?? '';
+        dailyLimitCtrl.text = "${d['daily_limit'] ?? 2}";
+        minViewsCtrl.text = "${d['min_views'] ?? 500}";
+        rateViewsCtrl.text = "${d['rate_views'] ?? 0.01}";
+        bonusLikesCtrl.text = "${d['bonus_likes'] ?? 0}";
+        bonusCommentsCtrl.text = "${d['bonus_comments'] ?? 0}";
+        allowYoutube = "${d['allow_youtube']}" == '1';
+        allowTiktok = "${d['allow_tiktok']}" == '1';
+        allowFacebook = "${d['allow_facebook']}" == '1';
+        allowInstagram = "${d['allow_instagram']}" == '1';
+        allowOther = "${d['allow_other']}" == '1';
       }
     } catch (_) {}
     if (mounted) setState(() => loading = false);
@@ -41,15 +56,20 @@ class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
     setState(() => saving = true);
     try {
       final res = await AdminApi.post("promo_settings.php", {
-        "promo_title": titleCtrl.text.trim(),
-        "promo_text": textCtrl.text.trim(),
-        "promo_link": linkCtrl.text.trim(),
+        "daily_limit": int.tryParse(dailyLimitCtrl.text.trim()) ?? 2,
+        "min_views": int.tryParse(minViewsCtrl.text.trim()) ?? 500,
+        "rate_views": double.tryParse(rateViewsCtrl.text.trim()) ?? 0.01,
+        "bonus_likes": double.tryParse(bonusLikesCtrl.text.trim()) ?? 0,
+        "bonus_comments": double.tryParse(bonusCommentsCtrl.text.trim()) ?? 0,
+        "allow_youtube": allowYoutube ? 1 : 0,
+        "allow_tiktok": allowTiktok ? 1 : 0,
+        "allow_facebook": allowFacebook ? 1 : 0,
+        "allow_instagram": allowInstagram ? 1 : 0,
+        "allow_other": allowOther ? 1 : 0,
       });
-
-      if (res['status'] == 'success') {
-        if (mounted) AdminMessage.show(context, "Promotion updated", type: 'success');
-      } else {
-        if (mounted) AdminMessage.show(context, res['message'] ?? "Save failed", type: 'error');
+      if (mounted) {
+        AdminMessage.show(context, res['message'] ?? (res['status'] == 'success' ? "Saved" : "Failed"),
+            type: res['status'] == 'success' ? 'success' : 'error');
       }
     } catch (_) {
       if (mounted) AdminMessage.show(context, "Server error", type: 'error');
@@ -63,7 +83,7 @@ class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
       backgroundColor: AdminTheme.bg,
       appBar: AppBar(
         backgroundColor: AdminTheme.bg,
-        title: const Text("App Promotion", style: TextStyle(color: AdminTheme.orange)),
+        title: const Text("Promo Settings", style: TextStyle(color: AdminTheme.orange)),
         iconTheme: const IconThemeData(color: AdminTheme.orange),
       ),
       body: loading
@@ -71,9 +91,19 @@ class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _field("Promotion Title", titleCtrl),
-                _field("Promotion Text", textCtrl, maxLines: 4),
-                _field("Promotion Link", linkCtrl),
+                _field("Daily Limit (per user)", dailyLimitCtrl, TextInputType.number),
+                _field("Min Views Required", minViewsCtrl, TextInputType.number),
+                _field("Rate per View (BDT)", rateViewsCtrl, TextInputType.number),
+                _field("Bonus per Like (BDT)", bonusLikesCtrl, TextInputType.number),
+                _field("Bonus per Comment (BDT)", bonusCommentsCtrl, TextInputType.number),
+                const SizedBox(height: 16),
+                const Text("Allowed Platforms", style: TextStyle(color: Colors.white70, fontSize: 13)),
+                const SizedBox(height: 8),
+                _switch("YouTube", allowYoutube, (v) => setState(() => allowYoutube = v)),
+                _switch("TikTok", allowTiktok, (v) => setState(() => allowTiktok = v)),
+                _switch("Facebook", allowFacebook, (v) => setState(() => allowFacebook = v)),
+                _switch("Instagram", allowInstagram, (v) => setState(() => allowInstagram = v)),
+                _switch("Other", allowOther, (v) => setState(() => allowOther = v)),
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
@@ -87,8 +117,7 @@ class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
                     onPressed: saving ? null : _save,
                     child: saving
                         ? const CircularProgressIndicator(color: Colors.black)
-                        : const Text("Save Promotion",
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        : const Text("Save Promo Settings", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   ),
                 ),
               ],
@@ -96,7 +125,7 @@ class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
     );
   }
 
-  Widget _field(String label, TextEditingController ctrl, {int maxLines = 1}) {
+  Widget _field(String label, TextEditingController ctrl, TextInputType type) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -106,20 +135,27 @@ class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
           const SizedBox(height: 4),
           TextField(
             controller: ctrl,
-            maxLines: maxLines,
+            keyboardType: type,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
               filled: true,
               fillColor: AdminTheme.card,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
-              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _switch(String label, bool value, ValueChanged<bool> onChanged) {
+    return SwitchListTile(
+      title: Text(label, style: const TextStyle(color: Colors.white)),
+      value: value,
+      onChanged: onChanged,
+      activeColor: AdminTheme.orange,
+      contentPadding: EdgeInsets.zero,
     );
   }
 }

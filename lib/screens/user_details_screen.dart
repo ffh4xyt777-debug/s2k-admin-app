@@ -51,8 +51,8 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   }
 
   Future<void> _editBalance() async {
-    final balCtrl = TextEditingController(text: "${user?['balance'] ?? '0'}");
-    final winCtrl = TextEditingController(text: "${user?['winning_balance'] ?? '0'}");
+    final balCtrl = TextEditingController(text: _fmtBalance(user?['balance']));
+    final winCtrl = TextEditingController(text: _fmtBalance(user?['winning_balance']));
 
     showDialog(
       context: context,

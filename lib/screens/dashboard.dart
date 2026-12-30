@@ -5,7 +5,9 @@ import 'push_notification_screen.dart';
 import 'users_list_screen.dart';
 import 'admin_login.dart';
 import 'settings_screen.dart';
+import 'withdrawals_screen.dart';
 import 'promo_settings_screen.dart';
+import 'promo_submissions_screen.dart';
 import 'developer_settings_screen.dart';
 import 'money_settings_screen.dart';
 import 'package:flutter/material.dart';
@@ -272,6 +274,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           }),
           _drawerItem(Icons.payments, "Withdraw", () {
             Navigator.pop(context);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const WithdrawalsScreen()));
           }),
           _drawerItem(Icons.category, "Category", () {
             Navigator.pop(context);
@@ -299,9 +302,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
             Navigator.pop(context);
             Navigator.push(context, MaterialPageRoute(builder: (_) => const MoneySettingsScreen()));
           }),
-          _drawerItem(Icons.campaign, "App Promotion", () {
+          _drawerItem(Icons.campaign, "Promo Settings", () {
             Navigator.pop(context);
             Navigator.push(context, MaterialPageRoute(builder: (_) => const PromoSettingsScreen()));
+          }),
+          _drawerItem(Icons.video_library, "Promo Submissions", () {
+            Navigator.pop(context);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const PromoSubmissionsScreen()));
           }),
           _drawerItem(Icons.person_pin, "Developer Settings", () {
             Navigator.pop(context);

@@ -24,6 +24,11 @@ class _AdminLoginState extends State<AdminLogin> {
       });
 
       if (res['status'] == 'success') {
+
+        // Save admin token after successful login
+        if (res['token'] != null) {
+          await AdminApi.saveToken(res['token']);
+        }
         if (!mounted) return;
         Navigator.pushReplacement(
           context,

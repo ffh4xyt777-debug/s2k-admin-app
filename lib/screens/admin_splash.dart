@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../core/admin_theme.dart';
 import 'admin_login.dart';
+import 'dashboard.dart';
+import '../core/admin_api.dart';
 
 class AdminSplash extends StatefulWidget {
   const AdminSplash({super.key});
@@ -13,13 +15,28 @@ class _AdminSplashState extends State<AdminSplash> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 2), () {
-      if (!mounted) return;
+    _init();
+  }
+
+  Future<void> _init() async {
+    // Load saved admin token on app start
+    await AdminApi.init();
+
+    await Future.delayed(const Duration(seconds: 2));
+    if (!mounted) return;
+
+    // If token exists, go to dashboard else login
+    if (AdminApi.token != null && AdminApi.token!.isNotEmpty) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const AdminDashboard()),
+      );
+    } else {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const AdminLogin()),
       );
-    });
+    }
   }
 
   @override

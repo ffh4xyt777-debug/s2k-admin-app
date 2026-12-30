@@ -16,7 +16,6 @@ class _MoneySettingsScreenState extends State<MoneySettingsScreen> {
   final maxWithdrawCtrl = TextEditingController();
   final minWithdrawCtrl = TextEditingController();
   final minDepositCtrl = TextEditingController();
-  final depositNumberCtrl = TextEditingController();
 
   // payment number controllers
   final bkashCtrl = TextEditingController();
@@ -54,7 +53,6 @@ class _MoneySettingsScreenState extends State<MoneySettingsScreen> {
         maxWithdrawCtrl.text = "${d['withdraw_max'] ?? 5000}";
         minWithdrawCtrl.text = "${d['withdraw_min'] ?? 50}";
         minDepositCtrl.text = "${d['min_deposit'] ?? 50}";
-        depositNumberCtrl.text = d['deposit_number'] ?? '';
         limitTimeHours = int.tryParse("${d['withdraw_limit_time'] ?? 24}") ?? 24;
 
         bkashCtrl.text = d['bkash_number'] ?? '';
@@ -82,7 +80,6 @@ class _MoneySettingsScreenState extends State<MoneySettingsScreen> {
         "withdraw_min": double.tryParse(minWithdrawCtrl.text.trim()) ?? 50,
         "withdraw_limit_time": limitTimeHours,
         "min_deposit": double.tryParse(minDepositCtrl.text.trim()) ?? 50,
-        "deposit_number": depositNumberCtrl.text.trim(),
         "bkash_number": bkashCtrl.text.trim(),
         "bkash_type": bkashType,
         "bkash_tx_type": bkashTxCtrl.text.trim(),
@@ -150,7 +147,6 @@ class _MoneySettingsScreenState extends State<MoneySettingsScreen> {
                 _field("Max Withdraw (BDT)", maxWithdrawCtrl, TextInputType.number),
                 _field("Min Withdraw (BDT)", minWithdrawCtrl, TextInputType.number),
                 _field("Min Deposit (BDT)", minDepositCtrl, TextInputType.number),
-                _field("Deposit Number", depositNumberCtrl, TextInputType.phone),
 
                 const SizedBox(height: 12),
                 const Text("Withdraw Limit Time", style: TextStyle(color: Colors.white70, fontSize: 12)),

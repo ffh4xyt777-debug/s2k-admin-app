@@ -298,8 +298,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
             Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
           }),
           const Spacer(),
-          _drawerItem(Icons.logout, "Logout", () {
+          _drawerItem(Icons.logout, "Logout", () async {
             Navigator.pop(context);
+            // Clear saved token on logout
+            await AdminApi.logout();
+            if (!mounted) return;
             Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AdminLogin()));
           }),
           const SizedBox(height: 20),

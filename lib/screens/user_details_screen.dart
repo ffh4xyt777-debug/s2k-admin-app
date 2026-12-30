@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/admin_theme.dart';
 import '../core/admin_message.dart';
 import '../core/admin_api.dart';
@@ -33,6 +34,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
     });
     try {
       final res = await AdminApi.get("user_details.php?user_id=${widget.userId}");
+      print("USER_DETAILS_RESPONSE: $res");
       if (res['status'] == 'success') {
         user = res['user'];
         deposits = res['deposits'] ?? [];
@@ -90,7 +92,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 backgroundColor: AdminTheme.orange,
                 foregroundColor: Colors.black),
             onPressed: () async {
-              await AdminApi.post("update_user_balance.php", {
+              await AdminApi.post("user_balance_update.php", {
                 "user_id": widget.userId,
                 "balance": double.tryParse(balCtrl.text) ?? 0,
                 "winning_balance": double.tryParse(winCtrl.text) ?? 0,
@@ -133,7 +135,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 backgroundColor: AdminTheme.orange,
                 foregroundColor: Colors.black),
             onPressed: () async {
-              await AdminApi.post("ban_user.php", {
+              await AdminApi.post("user_ban.php", {
                 "user_id": widget.userId,
                 "action": "ban_permanent",
                 "reason": reasonCtrl.text.trim(),
@@ -224,7 +226,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 final formatted =
                     "${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')} "
                     "${selectedDate.hour.toString().padLeft(2, '0')}:${selectedDate.minute.toString().padLeft(2, '0')}:00";
-                await AdminApi.post("ban_user.php", {
+                await AdminApi.post("user_ban.php", {
                   "user_id": widget.userId,
                   "action": "ban_temporary",
                   "ban_until": formatted,
@@ -242,7 +244,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   }
 
   Future<void> _unban() async {
-    await AdminApi.post("ban_user.php", {
+    await AdminApi.post("user_ban.php", {
       "user_id": widget.userId,
       "action": "unban",
     });
@@ -496,11 +498,24 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: const TextStyle(color: Colors.white54, fontSize: 13)),
-          Flexible(
-            child: Text(value,
-                textAlign: TextAlign.right,
-                style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w500, fontSize: 13)),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(value,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w500, fontSize: 13)),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: value));
+                  AdminMessage.show(context, "Copied: $value", type: 'success');
+                },
+                child: const Icon(Icons.copy, size: 15, color: AdminTheme.orange),
+              ),
+            ],
           ),
         ],
       ),

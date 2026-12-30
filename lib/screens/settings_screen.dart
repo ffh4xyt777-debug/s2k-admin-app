@@ -60,12 +60,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _save() async {
     setState(() => saving = true);
     try {
-      // Support link আপডেট
-      if (supportCtrl.text.trim().isNotEmpty) {
-        await AdminApi.post("support_update.php", {
-          "support_link": supportCtrl.text.trim(),
-        });
-      }
+      // Support & help links update
+      await AdminApi.post("support_update.php", {
+        "support_link": supportCtrl.text.trim(),
+        "how_add_money_link": howAddCtrl.text.trim(),
+        "how_join_match_link": howJoinCtrl.text.trim(),
+        "how_withdraw_link": howWithdrawCtrl.text.trim(),
+      });
 
       // Content আপডেট
       final res = await AdminApi.post("settings_update_content.php", {

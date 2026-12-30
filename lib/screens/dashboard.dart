@@ -5,6 +5,7 @@ import 'push_notification_screen.dart';
 import 'users_list_screen.dart';
 import 'admin_login.dart';
 import 'settings_screen.dart';
+import 'developer_settings_screen.dart';
 import 'money_settings_screen.dart';
 import 'package:flutter/material.dart';
 import '../core/admin_theme.dart';
@@ -292,6 +293,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
           _drawerItem(Icons.money, "Money Settings", () {
             Navigator.pop(context);
             Navigator.push(context, MaterialPageRoute(builder: (_) => const MoneySettingsScreen()));
+          }),
+          _drawerItem(Icons.person_pin, "Developer Settings", () {
+            Navigator.pop(context);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const DeveloperSettingsScreen()));
           }),
           _drawerItem(Icons.settings, "Settings", () {
             Navigator.pop(context);

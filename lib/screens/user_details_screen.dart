@@ -5,8 +5,8 @@ import '../core/admin_message.dart';
 import '../core/admin_api.dart';
 
 class UserDetailsScreen extends StatefulWidget {
-  final int userId;
-  const UserDetailsScreen({super.key, required this.userId});
+  final String s2kId;
+  const UserDetailsScreen({super.key, required this.s2kId});
 
   @override
   State<UserDetailsScreen> createState() => _UserDetailsScreenState();
@@ -33,7 +33,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
       error = null;
     });
     try {
-      final res = await AdminApi.get("user_details.php?user_id=${widget.userId}");
+      final res = await AdminApi.get("user_details.php?s2k_id=${Uri.encodeComponent(widget.s2kId)}");
       print("USER_DETAILS_RESPONSE: $res");
       if (res['status'] == 'success') {
         user = res['user'];
@@ -93,7 +93,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 foregroundColor: Colors.black),
             onPressed: () async {
               await AdminApi.post("user_balance_update.php", {
-                "user_id": widget.userId,
+                "user_id": user?['id'] ?? 0,
                 "balance": double.tryParse(balCtrl.text) ?? 0,
                 "winning_balance": double.tryParse(winCtrl.text) ?? 0,
               });
@@ -136,7 +136,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 foregroundColor: Colors.black),
             onPressed: () async {
               await AdminApi.post("user_ban.php", {
-                "user_id": widget.userId,
+                "user_id": user?['id'] ?? 0,
                 "action": "ban_permanent",
                 "reason": reasonCtrl.text.trim(),
               });
@@ -227,7 +227,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                     "${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')} "
                     "${selectedDate.hour.toString().padLeft(2, '0')}:${selectedDate.minute.toString().padLeft(2, '0')}:00";
                 await AdminApi.post("user_ban.php", {
-                  "user_id": widget.userId,
+                  "user_id": user?['id'] ?? 0,
                   "action": "ban_temporary",
                   "ban_until": formatted,
                   "reason": reasonCtrl.text.trim(),
@@ -245,7 +245,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
 
   Future<void> _unban() async {
     await AdminApi.post("user_ban.php", {
-      "user_id": widget.userId,
+      "user_id": user?['id'] ?? 0,
       "action": "unban",
     });
     _load();

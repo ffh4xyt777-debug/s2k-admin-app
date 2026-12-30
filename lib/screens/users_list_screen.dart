@@ -167,7 +167,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) =>
-                                        UserDetailsScreen(userId: u['id']),
+                                        UserDetailsScreen(s2kId: '${u['s2k_id']}'),
                                   ),
                                 );
                               },

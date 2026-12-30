@@ -13,9 +13,14 @@ class PromoSettingsScreen extends StatefulWidget {
 class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
   final dailyLimitCtrl = TextEditingController();
   final minViewsCtrl = TextEditingController();
-  final rateViewsCtrl = TextEditingController();
   final bonusLikesCtrl = TextEditingController();
   final bonusCommentsCtrl = TextEditingController();
+  final rateYoutubeCtrl = TextEditingController();
+  final rateTiktokCtrl = TextEditingController();
+  final rateFacebookCtrl = TextEditingController();
+  final rateInstagramCtrl = TextEditingController();
+  final rateOtherCtrl = TextEditingController();
+  final rulesCtrl = TextEditingController();
 
   bool allowYoutube = true;
   bool allowTiktok = true;
@@ -32,16 +37,27 @@ class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
     _load();
   }
 
+  String _fmt(dynamic v) {
+    final n = double.tryParse("$v") ?? 0;
+    if (n == n.roundToDouble()) return n.toInt().toString();
+    return n.toString();
+  }
+
   Future<void> _load() async {
     try {
       final res = await AdminApi.get("promo_settings.php");
       if (res['status'] == 'success' && res['data'] != null) {
         final d = res['data'];
-        dailyLimitCtrl.text = "${d['daily_limit'] ?? 2}";
-        minViewsCtrl.text = "${d['min_views'] ?? 500}";
-        rateViewsCtrl.text = "${d['rate_views'] ?? 0.01}";
-        bonusLikesCtrl.text = "${d['bonus_likes'] ?? 0}";
-        bonusCommentsCtrl.text = "${d['bonus_comments'] ?? 0}";
+        dailyLimitCtrl.text = _fmt(d['daily_limit'] ?? 2);
+        minViewsCtrl.text = _fmt(d['min_views'] ?? 500);
+        bonusLikesCtrl.text = _fmt(d['bonus_likes'] ?? 0);
+        bonusCommentsCtrl.text = _fmt(d['bonus_comments'] ?? 0);
+        rateYoutubeCtrl.text = _fmt(d['rate_youtube'] ?? 0);
+        rateTiktokCtrl.text = _fmt(d['rate_tiktok'] ?? 0);
+        rateFacebookCtrl.text = _fmt(d['rate_facebook'] ?? 0);
+        rateInstagramCtrl.text = _fmt(d['rate_instagram'] ?? 0);
+        rateOtherCtrl.text = _fmt(d['rate_other'] ?? 0);
+        rulesCtrl.text = (d['promo_rules'] ?? '').toString();
         allowYoutube = "${d['allow_youtube']}" == '1';
         allowTiktok = "${d['allow_tiktok']}" == '1';
         allowFacebook = "${d['allow_facebook']}" == '1';
@@ -58,9 +74,14 @@ class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
       final res = await AdminApi.post("promo_settings.php", {
         "daily_limit": int.tryParse(dailyLimitCtrl.text.trim()) ?? 2,
         "min_views": int.tryParse(minViewsCtrl.text.trim()) ?? 500,
-        "rate_views": double.tryParse(rateViewsCtrl.text.trim()) ?? 0.01,
         "bonus_likes": double.tryParse(bonusLikesCtrl.text.trim()) ?? 0,
         "bonus_comments": double.tryParse(bonusCommentsCtrl.text.trim()) ?? 0,
+        "rate_youtube": double.tryParse(rateYoutubeCtrl.text.trim()) ?? 0,
+        "rate_tiktok": double.tryParse(rateTiktokCtrl.text.trim()) ?? 0,
+        "rate_facebook": double.tryParse(rateFacebookCtrl.text.trim()) ?? 0,
+        "rate_instagram": double.tryParse(rateInstagramCtrl.text.trim()) ?? 0,
+        "rate_other": double.tryParse(rateOtherCtrl.text.trim()) ?? 0,
+        "promo_rules": rulesCtrl.text.trim(),
         "allow_youtube": allowYoutube ? 1 : 0,
         "allow_tiktok": allowTiktok ? 1 : 0,
         "allow_facebook": allowFacebook ? 1 : 0,
@@ -93,9 +114,14 @@ class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
               children: [
                 _field("Daily Limit (per user)", dailyLimitCtrl, TextInputType.number),
                 _field("Min Views Required", minViewsCtrl, TextInputType.number),
-                _field("Rate per View (BDT)", rateViewsCtrl, TextInputType.number),
+                _field("YouTube Rate per View (BDT)", rateYoutubeCtrl, TextInputType.number),
+                _field("TikTok Rate per View (BDT)", rateTiktokCtrl, TextInputType.number),
+                _field("Facebook Rate per View (BDT)", rateFacebookCtrl, TextInputType.number),
+                _field("Instagram Rate per View (BDT)", rateInstagramCtrl, TextInputType.number),
+                _field("Other Rate per View (BDT)", rateOtherCtrl, TextInputType.number),
                 _field("Bonus per Like (BDT)", bonusLikesCtrl, TextInputType.number),
                 _field("Bonus per Comment (BDT)", bonusCommentsCtrl, TextInputType.number),
+                _field("Promo Rules (one per line)", rulesCtrl, TextInputType.text, maxLines: 6),
                 const SizedBox(height: 16),
                 const Text("Allowed Platforms", style: TextStyle(color: Colors.white70, fontSize: 13)),
                 const SizedBox(height: 8),
@@ -125,7 +151,7 @@ class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
     );
   }
 
-  Widget _field(String label, TextEditingController ctrl, TextInputType type) {
+  Widget _field(String label, TextEditingController ctrl, TextInputType type, {int maxLines = 1}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -136,6 +162,7 @@ class _PromoSettingsScreenState extends State<PromoSettingsScreen> {
           TextField(
             controller: ctrl,
             keyboardType: type,
+            maxLines: maxLines,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
               filled: true,

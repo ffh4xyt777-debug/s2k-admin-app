@@ -36,6 +36,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
   // ডিলিট Confirmation Dialog
   Future<void> _confirmDelete(int id) async {
+    print("CONFIRM_DELETE_CALLED: id=$id");
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -265,7 +266,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                             ),
                             IconButton(
                               icon: const Icon(Icons.delete, color: Colors.redAccent),
-                              onPressed: () => _confirmDelete(c['id']),
+                              onPressed: () => _confirmDelete(int.tryParse('${c['id']}') ?? 0),
                             ),
                           ],
                         ),

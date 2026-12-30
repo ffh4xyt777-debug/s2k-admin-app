@@ -27,7 +27,7 @@ class AdminApi {
   }
 
   static Map<String, String> get _headers => {
-        "X-API-KEY": "S2K_TOUR_MAMUN444_2026",
+        "X-API-KEY": "S2K_ADMIN_SECURE_2026_X9K2M7",
         "Content-Type": "application/json",
         if (token != null && token!.isNotEmpty) "Authorization": "Bearer $token",
       };

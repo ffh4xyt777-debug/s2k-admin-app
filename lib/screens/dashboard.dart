@@ -5,6 +5,7 @@ import 'push_notification_screen.dart';
 import 'users_list_screen.dart';
 import 'admin_login.dart';
 import 'settings_screen.dart';
+import 'promo_settings_screen.dart';
 import 'developer_settings_screen.dart';
 import 'money_settings_screen.dart';
 import 'package:flutter/material.dart';
@@ -255,6 +256,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
           const SizedBox(height: 4),
           const Text("admin@s2ktour.top", style: TextStyle(color: Colors.white54, fontSize: 12)),
           const Divider(color: Colors.white12, height: 30),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
           _drawerItem(Icons.dashboard, "Dashboard", () {
             Navigator.pop(context);
           }),
@@ -294,6 +299,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
             Navigator.pop(context);
             Navigator.push(context, MaterialPageRoute(builder: (_) => const MoneySettingsScreen()));
           }),
+          _drawerItem(Icons.campaign, "App Promotion", () {
+            Navigator.pop(context);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const PromoSettingsScreen()));
+          }),
           _drawerItem(Icons.person_pin, "Developer Settings", () {
             Navigator.pop(context);
             Navigator.push(context, MaterialPageRoute(builder: (_) => const DeveloperSettingsScreen()));
@@ -302,7 +311,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
             Navigator.pop(context);
             Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
           }),
-          const Spacer(),
+                ],
+              ),
+            ),
+          ),
+          const Divider(color: Colors.white12, height: 1),
           _drawerItem(Icons.logout, "Logout", () async {
             Navigator.pop(context);
             // Clear saved token on logout

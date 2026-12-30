@@ -239,7 +239,7 @@ class _HomeSliderScreenState extends State<HomeSliderScreen> {
                                 ),
                                 IconButton(
                                   icon: const Icon(Icons.delete, color: Colors.redAccent),
-                                  onPressed: () => _confirmDelete(s['id']),
+                                  onPressed: () => _confirmDelete(int.tryParse('${s['id']}') ?? 0),
                                 ),
                               ],
                             ),

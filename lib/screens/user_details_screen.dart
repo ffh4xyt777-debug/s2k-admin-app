@@ -92,12 +92,19 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 backgroundColor: AdminTheme.orange,
                 foregroundColor: Colors.black),
             onPressed: () async {
-              await AdminApi.post("user_balance_update.php", {
+              final res = await AdminApi.post("user_balance_update.php", {
                 "user_id": user?['id'] ?? 0,
                 "balance": double.tryParse(balCtrl.text) ?? 0,
                 "winning_balance": double.tryParse(winCtrl.text) ?? 0,
               });
               if (mounted) Navigator.pop(context);
+              if (mounted) {
+                AdminMessage.show(
+                  context,
+                  res['message'] ?? (res['status'] == 'success' ? "Balance updated" : "Update failed"),
+                  type: res['status'] == 'success' ? 'success' : 'error',
+                );
+              }
               _load();
             },
             child: const Text("Update", style: TextStyle(fontWeight: FontWeight.bold)),
@@ -135,12 +142,19 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 backgroundColor: AdminTheme.orange,
                 foregroundColor: Colors.black),
             onPressed: () async {
-              await AdminApi.post("user_ban.php", {
+              final res = await AdminApi.post("user_ban.php", {
                 "user_id": user?['id'] ?? 0,
                 "action": "ban_permanent",
                 "reason": reasonCtrl.text.trim(),
               });
               if (mounted) Navigator.pop(context);
+              if (mounted) {
+                AdminMessage.show(
+                  context,
+                  res['message'] ?? (res['status'] == 'success' ? "User banned" : "Ban failed"),
+                  type: res['status'] == 'success' ? 'success' : 'error',
+                );
+              }
               _load();
             },
             child: const Text("Ban", style: TextStyle(fontWeight: FontWeight.bold)),
@@ -226,13 +240,20 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 final formatted =
                     "${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')} "
                     "${selectedDate.hour.toString().padLeft(2, '0')}:${selectedDate.minute.toString().padLeft(2, '0')}:00";
-                await AdminApi.post("user_ban.php", {
+                final res = await AdminApi.post("user_ban.php", {
                   "user_id": user?['id'] ?? 0,
                   "action": "ban_temporary",
                   "ban_until": formatted,
                   "reason": reasonCtrl.text.trim(),
                 });
                 if (mounted) Navigator.pop(context);
+                if (mounted) {
+                  AdminMessage.show(
+                    context,
+                    res['message'] ?? (res['status'] == 'success' ? "User temporarily banned" : "Ban failed"),
+                    type: res['status'] == 'success' ? 'success' : 'error',
+                  );
+                }
                 _load();
               },
               child: const Text("Ban", style: TextStyle(fontWeight: FontWeight.bold)),
@@ -244,10 +265,17 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   }
 
   Future<void> _unban() async {
-    await AdminApi.post("user_ban.php", {
+    final res = await AdminApi.post("user_ban.php", {
       "user_id": user?['id'] ?? 0,
       "action": "unban",
     });
+    if (mounted) {
+      AdminMessage.show(
+        context,
+        res['message'] ?? (res['status'] == 'success' ? "User unbanned" : "Unban failed"),
+        type: res['status'] == 'success' ? 'success' : 'error',
+      );
+    }
     _load();
   }
 
@@ -380,11 +408,11 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _statBox("Deposit Balance", "৳${user?['balance'] ?? 0}"),
+                      child: _statBox("Deposit Balance", "৳${_fmtBalance(user?['balance'])}"),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _statBox("Winning Balance", "৳${user?['winning_balance'] ?? 0}"),
+                      child: _statBox("Winning Balance", "৳${_fmtBalance(user?['winning_balance'])}"),
                     ),
                   ],
                 ),
@@ -407,9 +435,9 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
         _detailRow("Username", "${user?['username']}"),
         _detailRow("Email", "${user?['email']}"),
         _detailRow("Phone", "${user?['phone']}"),
-        _detailRow("Joined", "${user?['created_at']}"),
-        _detailRow("Total kills", "$totalKills"),
-        _detailRow("Status", banned ? (isTempBan ? "Temporary Banned" : "Permanently Banned") : "Active"),
+        _detailRowNoCopy("Account Created", "${user?['created_at']}"),
+        // Total kills removed
+        _detailRowNoCopy("Status", banned ? (isTempBan ? "Temporary Banned" : "Permanently Banned") : "Active"),
         if (isTempBan) _detailRow("Ban Until", "$banUntil"),
         if (banned && (user?['ban_reason'] ?? '').toString().isNotEmpty)
           _detailRow("Ban Reason", "${user?['ban_reason']}"),
@@ -467,6 +495,12 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
     );
   }
 
+  String _fmtBalance(dynamic raw) {
+    final v = double.tryParse(raw.toString()) ?? 0;
+    if (v == v.roundToDouble()) return v.toInt().toString();
+    return v.toStringAsFixed(2);
+  }
+
   Widget _statBox(String label, String value) {
     return Container(
       padding: const EdgeInsets.all(12),
@@ -483,6 +517,27 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
           Text(value,
               style: const TextStyle(
                   fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailRowNoCopy(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Colors.white12)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 13)),
+          Flexible(
+            child: Text(value,
+                textAlign: TextAlign.right,
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w500, fontSize: 13)),
+          ),
         ],
       ),
     );

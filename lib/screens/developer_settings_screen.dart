@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/admin_theme.dart';
 import '../core/admin_api.dart';
 import '../core/admin_message.dart';
@@ -17,6 +18,7 @@ class _DeveloperSettingsScreenState extends State<DeveloperSettingsScreen> {
   final bio2Ctrl = TextEditingController();
   final contactCtrl = TextEditingController();
   final websiteCtrl = TextEditingController();
+  final avatarCtrl = TextEditingController();
 
   bool loading = true;
   bool saving = false;
@@ -38,6 +40,7 @@ class _DeveloperSettingsScreenState extends State<DeveloperSettingsScreen> {
         bio2Ctrl.text = d['dev_bio2'] ?? '';
         contactCtrl.text = d['dev_contact_text'] ?? '';
         websiteCtrl.text = d['dev_website'] ?? '';
+        avatarCtrl.text = d['dev_avatar'] ?? '';
       }
     } catch (_) {}
     if (mounted) setState(() => loading = false);
@@ -53,6 +56,7 @@ class _DeveloperSettingsScreenState extends State<DeveloperSettingsScreen> {
         "dev_bio2": bio2Ctrl.text.trim(),
         "dev_contact_text": contactCtrl.text.trim(),
         "dev_website": websiteCtrl.text.trim(),
+        "dev_avatar": avatarCtrl.text.trim(),
       });
 
       if (res['status'] == 'success') {
@@ -82,6 +86,7 @@ class _DeveloperSettingsScreenState extends State<DeveloperSettingsScreen> {
               children: [
                 _field("Developer Name", nameCtrl),
                 _field("Role / Title", roleCtrl),
+                _field("Profile Photo URL", avatarCtrl),
                 _field("Bio Paragraph 1", bio1Ctrl, maxLines: 4),
                 _field("Bio Paragraph 2", bio2Ctrl, maxLines: 4),
                 _field("Contact Text", contactCtrl, maxLines: 3),

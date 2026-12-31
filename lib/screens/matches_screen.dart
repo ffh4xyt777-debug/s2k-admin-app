@@ -35,13 +35,9 @@ class _MatchesScreenState extends State<MatchesScreen> {
     setState(() => loading = true);
     try {
       final mRes = await AdminApi.get("matches.php");
-      if (mRes['status'] == 'success') {
-        list = mRes['data'] ?? [];
-      }
+      if (mRes['status'] == 'success') list = mRes['data'] ?? [];
       final cRes = await AdminApi.get("categories.php");
-      if (cRes['status'] == 'success') {
-        categories = cRes['data'] ?? [];
-      }
+      if (cRes['status'] == 'success') categories = cRes['data'] ?? [];
     } catch (_) {}
     if (mounted) setState(() => loading = false);
   }
@@ -50,9 +46,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
     setState(() => loading = true);
     try {
       final mRes = await AdminApi.get("matches.php");
-      if (mRes['status'] == 'success') {
-        list = mRes['data'] ?? [];
-      }
+      if (mRes['status'] == 'success') list = mRes['data'] ?? [];
     } catch (_) {}
     if (mounted) setState(() => loading = false);
   }
@@ -63,18 +57,11 @@ class _MatchesScreenState extends State<MatchesScreen> {
       builder: (_) => AlertDialog(
         backgroundColor: AdminTheme.card,
         title: const Text("Delete Match", style: TextStyle(color: AdminTheme.orange)),
-        content: Text("Are you sure you want to delete match #$id?",
-            style: const TextStyle(color: Colors.white70)),
+        content: Text("Are you sure you want to delete match #$id?", style: const TextStyle(color: Colors.white70)),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text("Cancel", style: TextStyle(color: Colors.white54)),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Cancel", style: TextStyle(color: Colors.white54))),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
-              foregroundColor: Colors.white,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(context, true),
             child: const Text("Delete", style: TextStyle(fontWeight: FontWeight.bold)),
           ),
@@ -85,11 +72,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
 
     final res = await AdminApi.post("matches.php", {"action": "delete", "id": id});
     if (mounted) {
-      AdminMessage.show(
-        context,
-        (res['message'] ?? "Deleted").toString(),
-        type: res['status'] == 'success' ? 'success' : 'error',
-      );
+      AdminMessage.show(context, (res['message'] ?? "Deleted").toString(), type: res['status'] == 'success' ? 'success' : 'error');
     }
     _loadMatchesOnly();
   }
@@ -102,7 +85,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: SizedBox(
           width: double.maxFinite,
-          height: 480,
+          height: 520,
           child: Column(
             children: [
               Padding(
@@ -114,11 +97,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                     Expanded(
                       child: Text(
                         "Joined Players (#$id)",
-                        style: const TextStyle(
-                          color: AdminTheme.orange,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
+                        style: const TextStyle(color: AdminTheme.orange, fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                     ),
                     IconButton(
@@ -129,7 +108,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                 ),
               ),
               const Divider(color: Colors.white12, height: 1),
-              Expanded(child: _ParticipantsList(matchId: id)),
+              Expanded(child: _ParticipantsList(matchId: id, onRefund: _loadMatchesOnly)),
             ],
           ),
         ),
@@ -143,17 +122,9 @@ class _MatchesScreenState extends State<MatchesScreen> {
       final title = "${m['title'] ?? ''}".toLowerCase();
       final matchCat = int.tryParse("${m['category_id']}") ?? 0;
       final matchSubCat = int.tryParse("${m['sub_category_id']}") ?? 0;
-
       final q = searchQuery.trim().toLowerCase();
-      final matchesSearch = q.isEmpty ||
-          idStr == q ||
-          idStr.contains(q) ||
-          title.contains(q);
-
-      final matchesCategory = selectedCategoryId == null ||
-          matchCat == selectedCategoryId ||
-          matchSubCat == selectedCategoryId;
-
+      final matchesSearch = q.isEmpty || idStr == q || idStr.contains(q) || title.contains(q);
+      final matchesCategory = selectedCategoryId == null || matchCat == selectedCategoryId || matchSubCat == selectedCategoryId;
       return matchesSearch && matchesCategory;
     }).toList();
   }
@@ -161,10 +132,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
   String _formatDate(String raw) {
     try {
       final dt = DateTime.parse(raw.replaceAll(' ', 'T'));
-      const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-      ];
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       final h24 = dt.hour;
       final ampm = h24 >= 12 ? 'PM' : 'AM';
       final h12 = h24 % 12 == 0 ? 12 : h24 % 12;
@@ -202,10 +170,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                         children: [
                           Icon(Icons.chevron_left, color: Colors.white70, size: 18),
                           SizedBox(width: 4),
-                          Text(
-                            "Back to Dashboard",
-                            style: TextStyle(color: Colors.white70, fontSize: 12),
-                          ),
+                          Text("Back to Dashboard", style: TextStyle(color: Colors.white70, fontSize: 12)),
                         ],
                       ),
                     ),
@@ -270,12 +235,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
               child: loading
                   ? const Center(child: CircularProgressIndicator(color: AdminTheme.orange))
                   : filtered.isEmpty
-                      ? const Center(
-                          child: Text(
-                            "No matches found",
-                            style: TextStyle(color: Colors.white54),
-                          ),
-                        )
+                      ? const Center(child: Text("No matches found", style: TextStyle(color: Colors.white54)))
                       : RefreshIndicator(
                           color: AdminTheme.orange,
                           backgroundColor: AdminTheme.card,
@@ -294,10 +254,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
         backgroundColor: const Color(0xFF00ACC1),
         foregroundColor: Colors.white,
         onPressed: () async {
-          final r = await Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const MatchEditorScreen()),
-          );
+          final r = await Navigator.push(context, MaterialPageRoute(builder: (_) => const MatchEditorScreen()));
           if (r == true) _loadMatchesOnly();
         },
         child: const Icon(Icons.add, size: 28),
@@ -317,9 +274,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
           decoration: BoxDecoration(
             color: selected ? const Color(0xFF00ACC1) : const Color(0xFF141A1F),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? const Color(0xFF00ACC1) : Colors.white12,
-            ),
+            border: Border.all(color: selected ? const Color(0xFF00ACC1) : Colors.white12),
           ),
           child: Text(
             label,
@@ -362,42 +317,24 @@ class _MatchesScreenState extends State<MatchesScreen> {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0E2A2F),
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                decoration: BoxDecoration(color: const Color(0xFF0E2A2F), borderRadius: BorderRadius.circular(8)),
                 child: Text(
                   "#$id",
-                  style: const TextStyle(
-                    color: Color(0xFF26C6DA),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11,
-                  ),
+                  style: const TextStyle(color: Color(0xFF26C6DA), fontWeight: FontWeight.bold, fontSize: 11),
                 ),
               ),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF3A2B0D),
-                  borderRadius: BorderRadius.circular(20),
-                ),
+                decoration: BoxDecoration(color: const Color(0xFF3A2B0D), borderRadius: BorderRadius.circular(20)),
                 child: Text(
                   status,
-                  style: const TextStyle(
-                    color: Colors.amber,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 10,
-                  ),
+                  style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 10),
                 ),
               ),
             ],
@@ -413,11 +350,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
               const Spacer(),
               Text(
                 "Tk ${entryFee.toStringAsFixed(0)} / Tk ${prizePool.toStringAsFixed(0)}",
-                style: const TextStyle(
-                  color: Color(0xFF26C6DA),
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
+                style: const TextStyle(color: Color(0xFF26C6DA), fontWeight: FontWeight.bold, fontSize: 13),
               ),
             ],
           ),
@@ -428,11 +361,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
               const Spacer(),
               Text(
                 "$joined/$totalSlots",
-                style: const TextStyle(
-                  color: Colors.amber,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
+                style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 13),
               ),
             ],
           ),
@@ -464,17 +393,12 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   onPressed: () async {
                     final r = await Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        builder: (_) => MatchEditorScreen(matchData: m),
-                      ),
+                      MaterialPageRoute(builder: (_) => MatchEditorScreen(matchData: m)),
                     );
                     if (r == true) _loadMatchesOnly();
                   },
                   icon: const Icon(Icons.settings, size: 16),
-                  label: const Text(
-                    "MANAGE",
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                  ),
+                  label: const Text("MANAGE", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -489,10 +413,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   ),
                   onPressed: () => _showParticipants(id),
                   icon: const Icon(Icons.people, size: 16),
-                  label: Text(
-                    "$joined",
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
+                  label: Text("$joined", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -522,103 +443,235 @@ class _MatchesScreenState extends State<MatchesScreen> {
       children: [
         Text(label, style: const TextStyle(color: Colors.white54, fontSize: 13)),
         const Spacer(),
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
-          ),
-        ),
+        Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
       ],
     );
   }
 }
 
-class _ParticipantsList extends StatelessWidget {
+class _ParticipantsList extends StatefulWidget {
   final int matchId;
-  const _ParticipantsList({required this.matchId});
+  final VoidCallback onRefund;
+  const _ParticipantsList({required this.matchId, required this.onRefund});
 
-  Future<List<dynamic>> _fetch() async {
-    final res = await AdminApi.post("matches.php", {
-      "action": "participants",
-      "id": matchId,
-    });
-    if (res['status'] == 'success') return res['data'] ?? [];
-    return [];
+  @override
+  State<_ParticipantsList> createState() => _ParticipantsListState();
+}
+
+class _ParticipantsListState extends State<_ParticipantsList> {
+  List<dynamic> data = [];
+  bool loading = true;
+  String searchId = '';
+  bool refunding = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  Future<void> _fetch() async {
+    setState(() => loading = true);
+    try {
+      final res = await AdminApi.post("matches.php", {"action": "participants", "id": widget.matchId});
+      if (res['status'] == 'success') data = res['data'] ?? [];
+    } catch (_) {}
+    if (mounted) setState(() => loading = false);
+  }
+
+  Future<void> _refundSingle(String s2kId) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AdminTheme.card,
+        title: const Text("Refund User", style: TextStyle(color: AdminTheme.orange)),
+        content: Text("Refund this user ($s2kId)?", style: const TextStyle(color: Colors.white70)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Cancel", style: TextStyle(color: Colors.white54))),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text("Refund", style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    setState(() => refunding = true);
+    try {
+      final res = await AdminApi.post("matches.php", {
+        "action": "refund_user",
+        "match_id": widget.matchId,
+        "s2k_id": s2kId,
+      });
+      if (mounted) {
+        AdminMessage.show(context, (res['message'] ?? 'Refunded').toString(), type: res['status'] == 'success' ? 'success' : 'error');
+      }
+      if (res['status'] == 'success') {
+        await _fetch();
+        widget.onRefund();
+      }
+    } catch (_) {
+      if (mounted) AdminMessage.show(context, "Network error", type: 'error');
+    }
+    if (mounted) setState(() => refunding = false);
+  }
+
+  Future<void> _refundAll() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AdminTheme.card,
+        title: const Text("Refund All", style: TextStyle(color: AdminTheme.orange)),
+        content: const Text("Refund ALL participants of this match?", style: TextStyle(color: Colors.white70)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Cancel", style: TextStyle(color: Colors.white54))),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text("Refund All", style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    setState(() => refunding = true);
+    try {
+      final res = await AdminApi.post("matches.php", {
+        "action": "refund_all",
+        "match_id": widget.matchId,
+      });
+      if (mounted) {
+        AdminMessage.show(context, (res['message'] ?? 'All refunded').toString(), type: res['status'] == 'success' ? 'success' : 'error');
+      }
+      if (res['status'] == 'success') {
+        await _fetch();
+        widget.onRefund();
+      }
+    } catch (_) {
+      if (mounted) AdminMessage.show(context, "Network error", type: 'error');
+    }
+    if (mounted) setState(() => refunding = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<dynamic>>(
-      future: _fetch(),
-      builder: (_, snap) {
-        if (snap.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator(color: AdminTheme.orange));
-        }
-        final data = snap.data ?? [];
-        if (data.isEmpty) {
-          return const Center(
-            child: Text("No participants yet", style: TextStyle(color: Colors.white54)),
-          );
-        }
-        return ListView.builder(
+    if (loading) {
+      return const Center(child: CircularProgressIndicator(color: AdminTheme.orange));
+    }
+
+    final filtered = data.where((p) {
+      if (searchId.trim().isEmpty) return true;
+      final sid = "${p['s2k_id'] ?? ''}".toLowerCase();
+      return sid.contains(searchId.trim().toLowerCase());
+    }).toList();
+
+    return Column(
+      children: [
+        Padding(
           padding: const EdgeInsets.all(12),
-          itemCount: data.length,
-          itemBuilder: (_, i) {
-            final p = data[i];
-            final slot = p['slot'] ?? '-';
-            final group = p['slot_group'] ?? '-';
-            final name = "${p['ff_ign'] ?? ''}";
-            final username = "${p['username'] ?? ''}";
-            final s2kId = "${p['s2k_id'] ?? ''}";
-            return Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF161616),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.white10),
+          child: TextField(
+            style: const TextStyle(color: Colors.white),
+            onChanged: (v) => setState(() => searchId = v),
+            decoration: InputDecoration(
+              hintText: "Search by S2K Tour ID...",
+              hintStyle: const TextStyle(color: Colors.white38),
+              prefixIcon: const Icon(Icons.search, color: Colors.white54),
+              filled: true,
+              fillColor: const Color(0xFF141414),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Colors.white12),
               ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 15,
-                    backgroundColor: AdminTheme.orange.withOpacity(0.2),
-                    child: Text(
-                      "$slot",
-                      style: const TextStyle(
-                        color: AdminTheme.orange,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Colors.white12),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: AdminTheme.orange),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: filtered.isEmpty
+              ? const Center(child: Text("No participants", style: TextStyle(color: Colors.white54)))
+              : ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  itemCount: filtered.length,
+                  itemBuilder: (_, i) {
+                    final p = filtered[i];
+                    final slot = p['slot'] ?? '-';
+                    final group = p['slot_group'] ?? '-';
+                    final name = "${p['ff_ign'] ?? ''}";
+                    final username = "${p['username'] ?? ''}";
+                    final s2kId = "${p['s2k_id'] ?? ''}";
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF161616),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white10),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 15,
+                            backgroundColor: AdminTheme.orange.withOpacity(0.2),
+                            child: Text(
+                              "$slot",
+                              style: const TextStyle(color: AdminTheme.orange, fontWeight: FontWeight.bold, fontSize: 12),
+                            ),
                           ),
-                        ),
-                        Text(
-                          "$username • S2K ID: $s2kId • Group: $group",
-                          style: const TextStyle(color: Colors.white54, fontSize: 11),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                Text(
+                                  "$username • S2K ID: $s2kId • Group: $group",
+                                  style: const TextStyle(color: Colors.white54, fontSize: 11),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: "Refund",
+                            icon: const Icon(Icons.currency_exchange, color: Colors.redAccent, size: 18),
+                            onPressed: refunding ? null : () => _refundSingle(s2kId),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-            );
-          },
-        );
-      },
+              onPressed: (refunding || data.isEmpty) ? null : _refundAll,
+              icon: refunding
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.replay),
+              label: const Text("Refund All", style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

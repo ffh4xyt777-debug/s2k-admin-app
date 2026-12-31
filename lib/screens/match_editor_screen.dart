@@ -38,6 +38,11 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
       text: "🎯 {category}\n⚡ Limited Slots! Join Fast!\n\n— S2K TOUR ♥");
   final matchCodeCtrl = TextEditingController();
 
+  final matchIdCtrl = TextEditingController();
+  final roomIdCtrl = TextEditingController();
+  final roomPassCtrl = TextEditingController();
+  bool updatingRoom = false;
+
   DateTime? matchDate;
   TimeOfDay? matchTime;
   String matchType = 'Solo';
@@ -55,6 +60,14 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
     _loadCategories();
   }
 
+  String _fmtNum(dynamic v) {
+    if (v == null) return '';
+    final d = double.tryParse('$v');
+    if (d == null) return '$v';
+    if (d == d.roundToDouble()) return d.toInt().toString();
+    return d.toString();
+  }
+
   void _initFromExisting() {
     final m = widget.matchData;
     if (m == null) {
@@ -64,24 +77,27 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
       return;
     }
 
+    matchIdCtrl.text = _fmtNum(m['id']);
     selectedCategoryId = int.tryParse("${m['category_id']}") ?? 0;
     selectedSubCategoryId = int.tryParse("${m['sub_category_id']}") ?? 0;
     titleCtrl.text = "${m['title'] ?? ''}";
-    prize1Ctrl.text = "${m['prize_1'] ?? 0}";
-    prize2Ctrl.text = "${m['prize_2'] ?? 0}";
-    prize3Ctrl.text = "${m['prize_3'] ?? 0}";
-    prize4Ctrl.text = "${m['prize_4'] ?? 0}";
-    prize5Ctrl.text = "${m['prize_5'] ?? 0}";
-    perKillPrizeCtrl.text = "${m['per_kill'] ?? 0}";
-    entryFeeCtrl.text = "${m['entry_fee'] ?? 0}";
-    perKillFeeCtrl.text = "${m['per_kill'] ?? 0}";
-    totalSlotsCtrl.text = "${m['total_slots'] ?? 0}";
+    prize1Ctrl.text = _fmtNum(m['prize_1']);
+    prize2Ctrl.text = _fmtNum(m['prize_2']);
+    prize3Ctrl.text = _fmtNum(m['prize_3']);
+    prize4Ctrl.text = _fmtNum(m['prize_4']);
+    prize5Ctrl.text = _fmtNum(m['prize_5']);
+    perKillPrizeCtrl.text = _fmtNum(m['per_kill']);
+    entryFeeCtrl.text = _fmtNum(m['entry_fee']);
+    perKillFeeCtrl.text = _fmtNum(m['per_kill']);
+    totalSlotsCtrl.text = _fmtNum(m['total_slots']);
     autoSlot = (m['auto_slot'] == 1 || m['auto_slot'] == true || m['auto_slot'] == "1");
     matchType = "${m['match_type'] ?? 'Solo'}";
     mapName = "${m['map_name'] ?? 'Bermuda'}";
-    timeGapCtrl.text = "${m['time_gap'] ?? ''}";
-    numMatchesCtrl.text = "${m['number_of_matches'] ?? ''}";
+    timeGapCtrl.text = _fmtNum(m['time_gap']);
+    numMatchesCtrl.text = _fmtNum(m['number_of_matches']);
     matchCodeCtrl.text = "${m['match_code'] ?? ''}";
+    roomIdCtrl.text = "${m['room_id'] ?? ''}";
+    roomPassCtrl.text = "${m['room_password'] ?? ''}";
 
     try {
       final dt = DateTime.parse("${m['match_date']}".replaceAll(' ', 'T'));
@@ -111,6 +127,9 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
     notifyTitleCtrl.dispose();
     notifyBodyCtrl.dispose();
     matchCodeCtrl.dispose();
+    matchIdCtrl.dispose();
+    roomIdCtrl.dispose();
+    roomPassCtrl.dispose();
     super.dispose();
   }
 
@@ -124,9 +143,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
           (c) => int.tryParse("${c['id']}") == selectedCategoryId,
           orElse: () => null,
         );
-        if (found != null) {
-          selectedCategoryTitle = "${found['title'] ?? ''}";
-        }
+        if (found != null) selectedCategoryTitle = "${found['title'] ?? ''}";
         _applyDefaultTitleIfNeeded();
       }
     } catch (_) {}
@@ -142,9 +159,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
     );
     if (sub == null) return;
     final defTitle = "${sub['default_title'] ?? ''}".trim();
-    if (defTitle.isNotEmpty) {
-      titleCtrl.text = defTitle;
-    }
+    if (defTitle.isNotEmpty) titleCtrl.text = defTitle;
   }
 
   double _d(TextEditingController c) => double.tryParse(c.text.trim()) ?? 0;
@@ -250,10 +265,8 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
     }
 
     setState(() => saving = true);
-
     final prize5 = _d(prize5Ctrl);
-    final totalPrize =
-        _d(prize1Ctrl) + _d(prize2Ctrl) + _d(prize3Ctrl) + _d(prize4Ctrl) + prize5;
+    final totalPrize = _d(prize1Ctrl) + _d(prize2Ctrl) + _d(prize3Ctrl) + _d(prize4Ctrl) + prize5;
 
     final payload = {
       "category_id": selectedCategoryId,
@@ -289,33 +302,52 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
       }
 
       final res = await AdminApi.post("matches.php", payload);
-
       if (res['status'] == 'success') {
-        if (saveAsDefaultNotify && notifyEnabled) {
-          // no-op local flag
-        }
         if (mounted) {
-          AdminMessage.show(
-            context,
-            (res['message'] ?? 'Saved').toString(),
-            type: 'success',
-          );
+          AdminMessage.show(context, (res['message'] ?? 'Saved').toString(), type: 'success');
           Navigator.pop(context, true);
         }
       } else {
         if (mounted) {
-          AdminMessage.show(
-            context,
-            (res['message'] ?? 'Failed').toString(),
-            type: 'error',
-          );
+          AdminMessage.show(context, (res['message'] ?? 'Failed').toString(), type: 'error');
         }
       }
     } catch (_) {
       if (mounted) AdminMessage.show(context, "Network error", type: 'error');
     }
-
     if (mounted) setState(() => saving = false);
+  }
+
+  Future<void> _updateRoom() async {
+    final id = int.tryParse(matchIdCtrl.text.trim()) ?? 0;
+    if (id <= 0) {
+      AdminMessage.show(context, "Enter valid Match ID", type: 'error');
+      return;
+    }
+    if (roomIdCtrl.text.trim().isEmpty && roomPassCtrl.text.trim().isEmpty) {
+      AdminMessage.show(context, "Enter Room ID or Password", type: 'error');
+      return;
+    }
+
+    setState(() => updatingRoom = true);
+    try {
+      final res = await AdminApi.post("matches.php", {
+        "action": "update_room",
+        "id": id,
+        "room_id": roomIdCtrl.text.trim(),
+        "room_password": roomPassCtrl.text.trim(),
+      });
+      if (mounted) {
+        AdminMessage.show(
+          context,
+          (res['message'] ?? 'Room updated').toString(),
+          type: res['status'] == 'success' ? 'success' : 'error',
+        );
+      }
+    } catch (_) {
+      if (mounted) AdminMessage.show(context, "Network error", type: 'error');
+    }
+    if (mounted) setState(() => updatingRoom = false);
   }
 
   @override
@@ -354,6 +386,8 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
                     const SizedBox(height: 14),
                     _notificationBox(),
                     const SizedBox(height: 20),
+                    _roomSection(),
+                    const SizedBox(height: 20),
                     _bottomButtons(),
                     const SizedBox(height: 24),
                   ],
@@ -373,17 +407,13 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: const Color(0xFF00ACC1)),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.sports_esports, color: Color(0xFF00ACC1), size: 18),
-              SizedBox(width: 6),
+              const Icon(Icons.sports_esports, color: Color(0xFF00ACC1), size: 18),
+              const SizedBox(width: 6),
               Text(
-                "Create New Match",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
+                isEdit ? "Edit Match" : "Create New Match",
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
               ),
             ],
           ),
@@ -400,12 +430,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
   Widget _label(String text, {Color color = Colors.white70}) {
     return Text(
       text,
-      style: TextStyle(
-        color: color,
-        fontSize: 11,
-        fontWeight: FontWeight.bold,
-        letterSpacing: 0.8,
-      ),
+      style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.8),
     );
   }
 
@@ -441,11 +466,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
               padding: const EdgeInsets.only(right: 12),
               child: Text(
                 suffix,
-                style: const TextStyle(
-                  color: Color(0xFF00ACC1),
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
+                style: const TextStyle(color: Color(0xFF00ACC1), fontWeight: FontWeight.bold, fontSize: 12),
               ),
             ),
         ],
@@ -482,34 +503,22 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
   Widget _categoryRow() {
     final catItems = <DropdownMenuItem<int>>[
       const DropdownMenuItem(value: 0, child: Text("Select Category")),
-      ...categories
-          .where((c) => (int.tryParse("${c['sort_order']}") ?? 0) == 0 || true)
-          .map((c) {
+      ...categories.map((c) {
         final id = int.tryParse("${c['id']}") ?? 0;
-        return DropdownMenuItem(
-          value: id,
-          child: Text("${c['title'] ?? ''}"),
-        );
+        return DropdownMenuItem(value: id, child: Text("${c['title'] ?? ''}"));
       }),
     ];
-
     final subItems = <DropdownMenuItem<int>>[
       const DropdownMenuItem(value: 0, child: Text("Select Sub Category")),
       ...categories.map((c) {
         final id = int.tryParse("${c['id']}") ?? 0;
-        return DropdownMenuItem(
-          value: id,
-          child: Text("${c['title'] ?? ''}"),
-        );
+        return DropdownMenuItem(value: id, child: Text("${c['title'] ?? ''}"));
       }),
     ];
-
-    final catVal = (selectedCategoryId != null &&
-            catItems.any((e) => e.value == selectedCategoryId))
+    final catVal = (selectedCategoryId != null && catItems.any((e) => e.value == selectedCategoryId))
         ? selectedCategoryId!
         : 0;
-    final subVal = (selectedSubCategoryId != null &&
-            subItems.any((e) => e.value == selectedSubCategoryId))
+    final subVal = (selectedSubCategoryId != null && subItems.any((e) => e.value == selectedSubCategoryId))
         ? selectedSubCategoryId!
         : 0;
 
@@ -568,9 +577,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
         const SizedBox(height: 6),
         Row(
           children: [
-            Expanded(
-              child: _inputBox(ctrl: titleCtrl, hint: "e.g. Regular Match"),
-            ),
+            Expanded(child: _inputBox(ctrl: titleCtrl, hint: "e.g. Regular Match")),
             const SizedBox(width: 10),
             GestureDetector(
               onTap: _saveTitleAsDefault,
@@ -612,11 +619,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
             const SizedBox(width: 8),
             Text(
               showPrizes ? "Hide Position Prizes" : "Add Position Prizes",
-              style: const TextStyle(
-                color: Color(0xFF00ACC1),
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: Color(0xFF00ACC1), fontWeight: FontWeight.bold, fontSize: 13),
             ),
           ],
         ),
@@ -669,12 +672,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
             children: [
               _label("ENTRY FEE (TK)"),
               const SizedBox(height: 6),
-              _inputBox(
-                ctrl: entryFeeCtrl,
-                hint: "0",
-                suffix: "Tk",
-                keyboard: TextInputType.number,
-              ),
+              _inputBox(ctrl: entryFeeCtrl, hint: "0", suffix: "Tk", keyboard: TextInputType.number),
             ],
           ),
         ),
@@ -685,12 +683,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
             children: [
               _label("PER KILL (TK)"),
               const SizedBox(height: 6),
-              _inputBox(
-                ctrl: perKillFeeCtrl,
-                hint: "0",
-                suffix: "Tk",
-                keyboard: TextInputType.number,
-              ),
+              _inputBox(ctrl: perKillFeeCtrl, hint: "0", suffix: "Tk", keyboard: TextInputType.number),
             ],
           ),
         ),
@@ -721,10 +714,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
                       Expanded(
                         child: Text(
                           _formatDate(matchDate),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                         ),
                       ),
                       const Icon(Icons.calendar_today, color: Colors.white54, size: 16),
@@ -756,10 +746,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
                       Expanded(
                         child: Text(
                           _formatTime(matchTime),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                         ),
                       ),
                       const Icon(Icons.access_time, color: Colors.white54, size: 16),
@@ -778,14 +765,9 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
     final typeItems = ["Solo", "Duo", "Squad"]
         .map((e) => DropdownMenuItem(value: e, child: Text(e)))
         .toList();
-
-    final mapItems = [
-      "Bermuda",
-      "Kalahari",
-      "Purgatory",
-      "Nexterra",
-      "Alpine",
-    ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList();
+    final mapItems = ["Bermuda", "Kalahari", "Purgatory", "Nexterra", "Alpine"]
+        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+        .toList();
 
     return Row(
       children: [
@@ -900,12 +882,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
       children: [
         _label("TOTAL SLOTS"),
         const SizedBox(height: 6),
-        _inputBox(
-          ctrl: totalSlotsCtrl,
-          hint: "e.g. 48",
-          suffix: "Slots",
-          keyboard: TextInputType.number,
-        ),
+        _inputBox(ctrl: totalSlotsCtrl, hint: "e.g. 48", suffix: "Slots", keyboard: TextInputType.number),
         const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -945,11 +922,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
               const Expanded(
                 child: Text(
                   "NOTIFICATION (sent to all when this match is created)",
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold),
                 ),
               ),
               Switch(
@@ -1008,6 +981,78 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
     );
   }
 
+  Widget _roomSection() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF101826),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF00ACC1).withOpacity(0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.meeting_room, color: Color(0xFF00ACC1), size: 18),
+              SizedBox(width: 8),
+              Text(
+                "ROOM ID / PASSWORD",
+                style: TextStyle(
+                  color: Color(0xFF00ACC1),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                  letterSpacing: 0.8,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _label("MATCH ID"),
+          const SizedBox(height: 6),
+          _inputBox(ctrl: matchIdCtrl, hint: "e.g. 5", keyboard: TextInputType.number),
+          const SizedBox(height: 12),
+          _label("ROOM ID"),
+          const SizedBox(height: 6),
+          _inputBox(ctrl: roomIdCtrl, hint: "Enter Room ID"),
+          const SizedBox(height: 12),
+          _label("ROOM PASSWORD"),
+          const SizedBox(height: 6),
+          _inputBox(ctrl: roomPassCtrl, hint: "Enter Room Password"),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF00ACC1),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: updatingRoom ? null : _updateRoom,
+              icon: updatingRoom
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.send),
+              label: Text(
+                updatingRoom ? "Updating..." : "Update Room & Notify Users",
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            "Room ID/Password update করলে সব ইউজারের কাছে বাংলা নোটিফিকেশন যাবে।",
+            style: TextStyle(color: Colors.white54, fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _bottomButtons() {
     return Row(
       children: [
@@ -1044,10 +1089,7 @@ class _MatchEditorScreenState extends State<MatchEditorScreen> {
             ),
             onPressed: saving ? null : () => Navigator.pop(context),
             icon: const Icon(Icons.cancel, size: 18),
-            label: const Text(
-              "Cancel",
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-            ),
+            label: const Text("Cancel", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
           ),
         ),
       ],

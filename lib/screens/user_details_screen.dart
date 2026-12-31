@@ -21,20 +21,32 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   bool loading = true;
   String? error;
 
+  final matchSearchCtrl = TextEditingController();
+  bool matchSearching = false;
+
   @override
   void initState() {
     super.initState();
     _load();
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    matchSearchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({String matchSearch = ''}) async {
     setState(() {
       loading = true;
       error = null;
     });
     try {
-      final res = await AdminApi.get("user_details.php?s2k_id=${Uri.encodeComponent(widget.s2kId)}");
-      print("USER_DETAILS_RESPONSE: $res");
+      final q = matchSearch.trim();
+      final url = q.isEmpty
+          ? "user_details.php?s2k_id=${Uri.encodeComponent(widget.s2kId)}"
+          : "user_details.php?s2k_id=${Uri.encodeComponent(widget.s2kId)}&match_search=${Uri.encodeComponent(q)}";
+      final res = await AdminApi.get(url);
       if (res['status'] == 'success') {
         user = res['user'];
         deposits = res['deposits'] ?? [];
@@ -48,6 +60,23 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
       error = "Server connection error";
     }
     if (mounted) setState(() => loading = false);
+  }
+
+  Future<void> _searchMatches() async {
+    setState(() => matchSearching = true);
+    await _load(matchSearch: matchSearchCtrl.text);
+    if (mounted) setState(() => matchSearching = false);
+  }
+
+  void _copyText(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    if (mounted) AdminMessage.show(context, "Copied: $text", type: 'success');
+  }
+
+  String _fmtBalance(dynamic raw) {
+    final v = double.tryParse(raw.toString()) ?? 0;
+    if (v == v.roundToDouble()) return v.toInt().toString();
+    return v.toStringAsFixed(2);
   }
 
   Future<void> _editBalance() async {
@@ -279,6 +308,13 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
     _load();
   }
 
+  Color _statusColor(String status) {
+    final s = status.toLowerCase();
+    if (s == 'approved' || s == 'success') return const Color(0xFF00E676);
+    if (s == 'rejected' || s == 'failed') return Colors.redAccent;
+    return const Color(0xFFFFA726); // pending / orange
+  }
+
   @override
   Widget build(BuildContext context) {
     if (loading) {
@@ -329,12 +365,6 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
           iconTheme: const IconThemeData(color: Colors.white),
           title: Text(user?['username'] ?? 'User',
               style: const TextStyle(color: Colors.white)),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.edit, color: AdminTheme.orange),
-              onPressed: _editBalance,
-            )
-          ],
           bottom: const TabBar(
             isScrollable: true,
             indicatorColor: AdminTheme.orange,
@@ -436,13 +466,11 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
         _detailRow("Email", "${user?['email']}"),
         _detailRow("Phone", "${user?['phone']}"),
         _detailRowNoCopy("Account Created", "${user?['created_at']}"),
-        // Total kills removed
         _detailRowNoCopy("Status", banned ? (isTempBan ? "Temporary Banned" : "Permanently Banned") : "Active"),
-        if (isTempBan) _detailRow("Ban Until", "$banUntil"),
+        if (isTempBan) _detailRowNoCopy("Ban Until", "$banUntil"),
         if (banned && (user?['ban_reason'] ?? '').toString().isNotEmpty)
-          _detailRow("Ban Reason", "${user?['ban_reason']}"),
+          _detailRowNoCopy("Ban Reason", "${user?['ban_reason']}"),
         const SizedBox(height: 24),
-
         if (banned) ...[
           SizedBox(
             width: double.infinity,
@@ -495,12 +523,6 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
     );
   }
 
-  String _fmtBalance(dynamic raw) {
-    final v = double.tryParse(raw.toString()) ?? 0;
-    if (v == v.roundToDouble()) return v.toInt().toString();
-    return v.toStringAsFixed(2);
-  }
-
   Widget _statBox(String label, String value) {
     return Container(
       padding: const EdgeInsets.all(12),
@@ -517,27 +539,6 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
           Text(value,
               style: const TextStyle(
                   fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-        ],
-      ),
-    );
-  }
-
-  Widget _detailRowNoCopy(String label, String value) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.white12)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 13)),
-          Flexible(
-            child: Text(value,
-                textAlign: TextAlign.right,
-                style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w500, fontSize: 13)),
-          ),
         ],
       ),
     );
@@ -564,10 +565,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
               ),
               const SizedBox(width: 8),
               GestureDetector(
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: value));
-                  AdminMessage.show(context, "Copied: $value", type: 'success');
-                },
+                onTap: () => _copyText(value),
                 child: const Icon(Icons.copy, size: 15, color: AdminTheme.orange),
               ),
             ],
@@ -577,76 +575,316 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
     );
   }
 
-  Widget _matchesTab() {
-    if (matches.isEmpty) {
-      return const Center(child: Text("No match history", style: TextStyle(color: Colors.white54)));
-    }
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: matches.length,
-      itemBuilder: (_, i) {
-        final m = matches[i];
-        return Card(
-          color: AdminTheme.card,
-          margin: const EdgeInsets.only(bottom: 8),
-          child: ListTile(
-            title: Text("${m['title'] ?? 'Match'} (${m['type'] ?? ''})",
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            subtitle: Text(
-              "IGN: ${m['ff_ign']} • Kills: ${m['kill_count']} • Rank: ${m['rank_position']} • Prize: ৳${m['prize_won']}",
-              style: const TextStyle(color: Colors.white54, fontSize: 11),
-            ),
+  Widget _detailRowNoCopy(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Colors.white12)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 13)),
+          Flexible(
+            child: Text(value,
+                textAlign: TextAlign.right,
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w500, fontSize: 13)),
           ),
-        );
-      },
+        ],
+      ),
+    );
+  }
+
+  Widget _matchesTab() {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: matchSearchCtrl,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    hintText: "Search Match ID / Title / Type",
+                    hintStyle: const TextStyle(color: Colors.white38),
+                    prefixIcon: const Icon(Icons.search, color: AdminTheme.orange),
+                    filled: true,
+                    fillColor: AdminTheme.card,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  onSubmitted: (_) => _searchMatches(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AdminTheme.orange,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: _searchMatches,
+                child: matchSearching
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                    : const Text("Search", style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: matches.isEmpty
+              ? const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.sports_esports_outlined, color: Colors.white24, size: 60),
+                      SizedBox(height: 12),
+                      Text("No match history", style: TextStyle(color: Colors.white54)),
+                    ],
+                  ),
+                )
+              : RefreshIndicator(
+                  color: AdminTheme.orange,
+                  onRefresh: () => _load(matchSearch: matchSearchCtrl.text),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: matches.length,
+                    itemBuilder: (_, i) {
+                      final m = matches[i];
+                      final prize = double.tryParse("${m['prize_won'] ?? 0}") ?? 0;
+                      final prizeColor = prize > 0 ? const Color(0xFF00E676) : Colors.white54;
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AdminTheme.card,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AdminTheme.orange.withOpacity(0.25)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.sports_esports, color: AdminTheme.orange, size: 18),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    "${m['title'] ?? 'Match'} (${m['type'] ?? ''})",
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
+                                ),
+                                if ((m['match_code'] ?? '').toString().isNotEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: AdminTheme.orange.withOpacity(0.15),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: AdminTheme.orange.withOpacity(0.5)),
+                                    ),
+                                    child: Text(
+                                      "${m['match_code']}",
+                                      style: const TextStyle(color: AdminTheme.orange, fontSize: 10, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                _miniStat("IGN", "${m['ff_ign'] ?? '-'}"),
+                                _miniStat("Kills", "${m['kill_count'] ?? 0}"),
+                                _miniStat("Rank", "#${m['rank_position'] ?? '-'}"),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                const Icon(Icons.monetization_on, color: Color(0xFFFFC107), size: 16),
+                                const SizedBox(width: 4),
+                                Text(
+                                  "Prize: ৳${prize.toStringAsFixed(prize == prize.roundToDouble() ? 0 : 2)}",
+                                  style: TextStyle(color: prizeColor, fontWeight: FontWeight.bold, fontSize: 13),
+                                ),
+                                const Spacer(),
+                                Text("${m['joined_at'] ?? ''}", style: const TextStyle(color: Colors.white38, fontSize: 11)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _miniStat(String label, String value) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+          const SizedBox(height: 2),
+          Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+        ],
+      ),
     );
   }
 
   Widget _depositsTab() {
     if (deposits.isEmpty) {
-      return const Center(child: Text("No add money history", style: TextStyle(color: Colors.white54)));
+      return const Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.account_balance_wallet_outlined, color: Colors.white24, size: 60),
+            SizedBox(height: 12),
+            Text("No add money history", style: TextStyle(color: Colors.white54)),
+          ],
+        ),
+      );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: deposits.length,
-      itemBuilder: (_, i) {
-        final d = deposits[i];
-        return Card(
-          color: AdminTheme.card,
-          margin: const EdgeInsets.only(bottom: 8),
-          child: ListTile(
-            leading: const Icon(Icons.add_circle, color: Colors.greenAccent),
-            title: Text("+ ৳${d['amount']}",
-                style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold)),
-            subtitle: Text("${d['method'] ?? ''} • ${d['status']} • ${d['created_at']}",
-                style: const TextStyle(color: Colors.white54, fontSize: 11)),
-          ),
-        );
-      },
+    return RefreshIndicator(
+      color: AdminTheme.orange,
+      onRefresh: _load,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: deposits.length,
+        itemBuilder: (_, i) {
+          final d = deposits[i];
+          final status = (d['status'] ?? '').toString();
+          final color = _statusColor(status);
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AdminTheme.card,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: color.withOpacity(0.35)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(Icons.add_circle, color: color, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text("+ ৳${d['amount']}",
+                          style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16)),
+                      const SizedBox(height: 4),
+                      Text("${d['method'] ?? ''} • ${d['created_at'] ?? ''}",
+                          style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: color),
+                  ),
+                  child: Text(
+                    status.toUpperCase(),
+                    style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
   Widget _withdrawsTab() {
     if (withdraws.isEmpty) {
-      return const Center(child: Text("No withdraw history", style: TextStyle(color: Colors.white54)));
+      return const Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.payments_outlined, color: Colors.white24, size: 60),
+            SizedBox(height: 12),
+            Text("No withdraw history", style: TextStyle(color: Colors.white54)),
+          ],
+        ),
+      );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: withdraws.length,
-      itemBuilder: (_, i) {
-        final w = withdraws[i];
-        return Card(
-          color: AdminTheme.card,
-          margin: const EdgeInsets.only(bottom: 8),
-          child: ListTile(
-            leading: const Icon(Icons.payments, color: Colors.redAccent),
-            title: Text("- ৳${w['amount']}",
-                style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
-            subtitle: Text("${w['method'] ?? ''} • ${w['status']} • ${w['created_at']}",
-                style: const TextStyle(color: Colors.white54, fontSize: 11)),
-          ),
-        );
-      },
+    return RefreshIndicator(
+      color: AdminTheme.orange,
+      onRefresh: _load,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: withdraws.length,
+        itemBuilder: (_, i) {
+          final w = withdraws[i];
+          final status = (w['status'] ?? '').toString();
+          final color = _statusColor(status);
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AdminTheme.card,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: color.withOpacity(0.35)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(Icons.payments, color: color, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text("- ৳${w['amount']}",
+                          style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16)),
+                      const SizedBox(height: 4),
+                      Text("${w['method'] ?? ''} • ${w['created_at'] ?? ''}",
+                          style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: color),
+                  ),
+                  child: Text(
+                    status.toUpperCase(),
+                    style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

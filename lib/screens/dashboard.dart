@@ -6,6 +6,7 @@ import 'users_list_screen.dart';
 import 'admin_login.dart';
 import 'settings_screen.dart';
 import 'matches_screen.dart';
+import 'match_rules_screen.dart';
 import 'withdrawals_screen.dart';
 import 'promo_settings_screen.dart';
 import 'promo_submissions_screen.dart';
@@ -288,6 +289,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
           _drawerItem(Icons.sports_esports, "Matches", () {
             Navigator.pop(context);
             Navigator.push(context, MaterialPageRoute(builder: (_) => const MatchesScreen()));
+          }),
+          _drawerItem(Icons.rule, "Match Rules", () {
+            Navigator.pop(context);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const MatchRulesScreen()));
           }),
           _drawerItem(Icons.emoji_events, "Winning", () {
             Navigator.pop(context);

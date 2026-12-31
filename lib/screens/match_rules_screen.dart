@@ -15,6 +15,7 @@ class _MatchRulesScreenState extends State<MatchRulesScreen> {
   bool loading = true;
   int? selectedCategoryId;
   final rulesCtrl = TextEditingController();
+  final rulesTitleCtrl = TextEditingController();
   bool saving = false;
 
   @override
@@ -26,6 +27,7 @@ class _MatchRulesScreenState extends State<MatchRulesScreen> {
   @override
   void dispose() {
     rulesCtrl.dispose();
+    rulesTitleCtrl.dispose();
     super.dispose();
   }
 
@@ -38,6 +40,7 @@ class _MatchRulesScreenState extends State<MatchRulesScreen> {
         if (categories.isNotEmpty && selectedCategoryId == null) {
           selectedCategoryId = int.tryParse("${categories.first['id']}") ?? 0;
           rulesCtrl.text = "${categories.first['rules'] ?? ''}";
+          rulesTitleCtrl.text = "${categories.first['rules_title'] ?? ''}";
         }
       }
     } catch (_) {}
@@ -53,6 +56,7 @@ class _MatchRulesScreenState extends State<MatchRulesScreen> {
         orElse: () => null,
       );
       rulesCtrl.text = "${c?['rules'] ?? ''}";
+      rulesTitleCtrl.text = "${c?['rules_title'] ?? ''}";
     });
   }
 
@@ -61,21 +65,29 @@ class _MatchRulesScreenState extends State<MatchRulesScreen> {
       AdminMessage.show(context, "Select a category first", type: 'error');
       return;
     }
+
     setState(() => saving = true);
     try {
-      final res = await AdminApi.post("categories.php", {
+      final r1 = await AdminApi.post("categories.php", {
         "action": "update_rules",
         "id": selectedCategoryId,
         "rules": rulesCtrl.text.trim(),
       });
+      final r2 = await AdminApi.post("categories.php", {
+        "action": "update_rules_title",
+        "id": selectedCategoryId,
+        "rules_title": rulesTitleCtrl.text.trim(),
+      });
+
       if (mounted) {
+        final ok = r1['status'] == 'success' && r2['status'] == 'success';
         AdminMessage.show(
           context,
-          (res['message'] ?? 'Rules saved').toString(),
-          type: res['status'] == 'success' ? 'success' : 'error',
+          ok ? "Rules saved" : (r1['message'] ?? r2['message'] ?? 'Failed').toString(),
+          type: ok ? 'success' : 'error',
         );
       }
-      if (res['status'] == 'success') {
+      if (r1['status'] == 'success' || r2['status'] == 'success') {
         _loadCategories();
       }
     } catch (_) {
@@ -135,7 +147,37 @@ class _MatchRulesScreenState extends State<MatchRulesScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
+                  const Text(
+                    "RULES TITLE",
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AdminTheme.card,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: TextField(
+                      controller: rulesTitleCtrl,
+                      maxLength: 100,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        hintText: 'e.g. "CMFF CLUB"',
+                        hintStyle: TextStyle(color: Colors.white38),
+                        counterStyle: TextStyle(color: Colors.white38),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.all(14),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   const Text(
                     "RULES",
                     style: TextStyle(
